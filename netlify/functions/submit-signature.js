@@ -35,7 +35,7 @@ export async function handler(event) {
     // Verify it exists and is still pending
     const { data: existing, error: fetchErr } = await supabase
       .from('signature_requests')
-      .select('status, client_name')
+      .select('status, client_name, document_type')
       .eq('token', token)
       .single();
 
@@ -43,6 +43,9 @@ export async function handler(event) {
       return { statusCode: 404, headers, body: JSON.stringify({ error: 'Request not found' }) };
     }
 
+    if (/^(estimate|draft|quote|quoted|sent)$/i.test(existing.document_type?.trim())) {
+      return { statusCode:409, headers, body:JSON.stringify({error:'Please refresh this estimate to approve, decline, or ask a question.'}) };
+    }
     if (existing.status === 'signed') {
       return { statusCode: 409, headers, body: JSON.stringify({ error: 'Already signed' }) };
     }

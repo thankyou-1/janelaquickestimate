@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sign Document — Janela Enterprise</title>
+  <title>Review Document — Janela Enterprise</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; height: 100%; }
@@ -120,6 +120,13 @@
       font-family: inherit; outline: none;
     }
     input[type=text]:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.1); }
+    #review {background:white;position:sticky;bottom:0;padding:14px;border-top:1px solid #ddd}
+    #review div {display:flex;flex-wrap:wrap;gap:8px}
+    #review button {flex:auto;border:0;padding:14px 10px;font:bold 15px system-ui;border-radius:9px;background:#e0efff;color:#15467b}
+    #review button[value=approved],#review form button {background:#08765e;color:white}
+    #review button[value=declined] {background:#ffe9e9;color:#982632}
+    #review textarea {display:block;width:100%;font:16px system-ui;padding:10px;margin:10px 0}
+    #review [hidden] {display:none}
   </style>
 </head>
 <body>
@@ -247,6 +254,51 @@
     }
 
     // ── Init ─────────────────────────────────────────────────────────────
+    function showEstimate(data) {
+      document.title = 'Review estimate — Janela Enterprise';
+      document.querySelector('.greeting').textContent = 'Please review your estimate below.';
+      document.getElementById('doc-type-label').textContent = 'Estimate';
+      const panel = document.getElementById('sign-panel');
+      panel.id = 'review';
+      panel.innerHTML = `<p role="status"></p>
+        <div><button value="approved">Approve</button><button value="declined">Decline</button><button value="ask">Ask a question</button></div>
+        <form hidden><label>Your question<textarea required maxlength="1000"></textarea></label><button>Send question</button></form>`;
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox','');
+      frame.title = 'Estimate details';
+      frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
+      frame.srcdoc = '<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src data:">' + data.documentHtml;
+      document.getElementById('doc-area').replaceChildren(frame);
+      document.getElementById('app').style.height = '100dvh';
+      const form = panel.querySelector('form');
+      const actions = panel.querySelector('div');
+      const status = panel.querySelector('p');
+      async function respond(action) {
+        panel.querySelectorAll('button').forEach(b=>b.disabled=true);
+        try {
+          const res = await fetch('/.netlify/functions/legacy-estimate',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({token,action,question:form.querySelector('textarea').value})
+          });
+          if (!res.ok) throw Error();
+          const result = await res.json();
+          status.textContent = ({approved:'Estimate approved. Thank you!',declined:'Estimate declined. Thank you for letting us know.',asked:'Question sent. You can still approve or decline.'})[result.status] || '';
+          actions.hidden = ['approved','declined'].includes(result.status);
+          form.reset();
+          form.hidden = true;
+        } catch {
+          status.textContent = action==='check' ? 'Could not check past replies. Please refresh.' : 'Could not confirm delivery. Please refresh and try again.';
+        } finally { panel.querySelectorAll('button').forEach(b=>b.disabled=false); }
+      }
+      actions.onclick = e=>{
+        if(e.target.value==='ask'){ form.hidden=!form.hidden; form.querySelector('textarea').focus(); }
+        else if(e.target.value) respond(e.target.value);
+      };
+      form.onsubmit = e=>{e.preventDefault();respond('asked')};
+      showView('app');
+      respond('check');
+    }
+
     async function init() {
       var params = new URLSearchParams(location.search);
       token = params.get('token');
@@ -262,6 +314,10 @@
         if (!res.ok) { showError(data.error || 'Failed to load document.'); return; }
         if (data.alreadySigned) { showView('view-done'); return; }
 
+        if (/^(estimate|draft|quote|quoted|sent)$/i.test(data.documentType?.trim())) {
+          showEstimate(data);
+          return;
+        }
         document.getElementById('client-name-display').textContent = data.clientName || 'there';
         document.getElementById('doc-type-label').textContent = data.documentType || 'Document';
         document.getElementById('signer-name').value = data.clientName || '';
