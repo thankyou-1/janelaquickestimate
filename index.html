@@ -568,6 +568,9 @@
             <div class="mb-5">
               <label class="block text-sm font-black uppercase tracking-[0.15em] text-slate-400 mb-2">Property Address</label>
               <input name="Address" id="customerAddress" type="text" placeholder="Street address" required autocomplete="street-address" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 font-bold">
+              <label class="block text-sm font-bold text-slate-700" for="quoteZip">Service ZIP (optional)</label>
+              <input id="quoteZip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="See reviews near this ZIP" class="w-full rounded-xl border border-slate-200 px-4 py-3">
+
             </div>
 
             <div class="mb-5">
@@ -625,6 +628,7 @@
               </p>
             </div>
 
+            <section id="nearbyReviews" hidden aria-live="polite" class="rounded-3xl border border-slate-200 bg-white p-5 mb-6 text-left"></section>
             <div id="partialEstimateNotice" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-5 mb-6 text-left">
               <div class="font-black text-amber-900 mb-2">Some selected services may still need in person verification</div>
               <p class="text-sm font-medium text-amber-800">
@@ -1338,6 +1342,9 @@
                 </select>
               </div>
               <div class="rv-field">
+                <label for="rv-reviewZip">Service ZIP (optional)</label>
+                <input id="rv-reviewZip" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit ZIP" aria-describedby="zipPrivacy">
+                <small id="zipPrivacy">Enter a ZIP only if you agree to publish it with your review so neighbors can see approximate distances. Leave blank to skip.</small>
                 <label for="rv-reviewText">Tell us about your experience</label>
                 <textarea id="rv-reviewText" placeholder="What stood out to you about the service?" required></textarea>
               </div>
@@ -1415,6 +1422,7 @@
     </div>
   </section>
 
+  <script type="module" src="./nearby.mjs"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp }
@@ -1538,6 +1546,7 @@
         const q = query(collection(db, "publicReviews"), orderBy("createdAt", "desc"));
         const snapshot = await getDocs(q);
         const dbReviews = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        window.dispatchEvent(new CustomEvent("public-feedback",{detail:dbReviews}));
         publicReviews = [...starterReviews, ...dbReviews];
         renderEverything();
       } catch (error) {
@@ -1576,7 +1585,10 @@
       if (!rating || !text) { showMessage(reviewMessage, "Please complete the rating and review fields.", "info"); return; }
       try {
         if (rating >= 4) {
-          await addDoc(collection(db, "publicReviews"), { name, rating, text, gender: selectedGender, avatarColor: selectedColor, createdAt: serverTimestamp() });
+          const zip=document.getElementById("rv-reviewZip").value.trim();
+          const review={name,rating,text,gender:selectedGender,avatarColor:selectedColor,createdAt:serverTimestamp()};
+          if(/^\d{5}$/.test(zip))review.serviceZip=zip;
+          await addDoc(collection(db, "publicReviews"), review);
           showMessage(reviewMessage, "Thank you for your review. Your feedback has been submitted.", "success");
           e.target.reset();
           await loadPublicReviews();
@@ -2405,6 +2417,7 @@
         setScheduleQuoteLink();
         document.getElementById('desktopNotice').classList.toggle('hidden', isMobileLikeDevice());
         showStep(7);
+        window.dispatchEvent(new Event("quote-ready"));
       } catch (error) {
   console.error('Lead submit error:', error);
   alert(`There was a problem sending your info: ${error.message}`);
