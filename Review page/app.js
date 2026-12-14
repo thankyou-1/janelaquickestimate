@@ -10,7 +10,6 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC5L1rgnVS4Ii7hoJFGgr4J3mWSP1ByAOU",
   authDomain: "janela-reviews.firebaseapp.com",
   projectId: "janela-reviews",
   storageBucket: "janela-reviews.firebasestorage.app",
