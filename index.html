@@ -1161,7 +1161,7 @@
         </div>
         </div>
         <div id="workMap" hidden aria-label="Approximate service locations"></div>
-        <small id="workLegend" hidden>Green shows approximate properties. Gray shows general areas. Numbers count completed visits.</small>
+        <small id="workLegend" hidden>Pins show approximate locations of past jobs.</small>
         <div id="workServices"></div>
       </div>
       <div class="links"><a href="#estimator">Get my quote</a><a href="#reviews">Read customer reviews →</a></div>
@@ -1414,11 +1414,11 @@
       return str.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
     }
 
-    function showOnlyCard(type) {
+    function showOnlyCard(type, scroll = true) {
       reviewFormCard.style.display = type === "review" ? "block" : "none";
       surveyFormCard.style.display = type === "survey" ? "block" : "none";
       const target = type === "review" ? reviewFormCard : surveyFormCard;
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (scroll) target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function showMessage(el, text, type = "info") { el.textContent = text; el.className = `rv-message show ${type}`; }
@@ -1574,7 +1574,7 @@
       restartSlider();
     });
 
-    showOnlyCard("review");
+    showOnlyCard("review", false);
     loadPublicReviews();
   </script>
 
