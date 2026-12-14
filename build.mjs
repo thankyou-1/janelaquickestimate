@@ -5,3 +5,6 @@ for(const path of [
   "public-reviews.mjs","nearby.mjs","logo.png","zip-centers.json","Review page/index.html","Review page/app.js",
   "Review page/logo.png","Review page/style.css"
 ])await copyFile(path,"dist/"+path);
+for(const file of ["leaflet.js","leaflet.css","leaflet.js.map"])await copyFile("node_modules/leaflet/dist/"+file,"dist/"+file);
+await copyFile("node_modules/leaflet/LICENSE","dist/leaflet-LICENSE.txt");
+await copyFile("portfolio.mjs","dist/portfolio.mjs");

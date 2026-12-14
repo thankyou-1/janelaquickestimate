@@ -45,6 +45,7 @@
 
       <nav class="hidden md:flex items-center gap-8">
         <a href="#estimator" class="font-semibold text-slate-600 hover:text-blue-900 transition">Estimator</a>
+        <a href="#portfolio" class="font-semibold text-slate-600 hover:text-blue-900">Local work</a>
         <a href="#reviews" class="font-semibold text-slate-600 hover:text-blue-900 transition">Reviews</a>
         <a href="tel:2295072689" class="font-bold text-blue-900">229-507-2689</a>
         <a
@@ -109,6 +110,7 @@
             Leave a Review
           </a>
         </div>
+        <a href="#portfolio" class="inline-block py-3 font-bold text-blue-900">Explore local work →</a>
 
         <div class="grid sm:grid-cols-3 gap-4">
           <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
@@ -630,6 +632,7 @@
             </div>
 
             <section id="nearbyReviews" hidden aria-live="polite" class="rounded-3xl border border-slate-200 bg-white p-5 mb-6 text-left"></section>
+            <a hidden id="workLink" href="#portfolio" class="font-bold text-blue-900">View our neighborhood portfolio →</a>
             <div id="partialEstimateNotice" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-5 mb-6 text-left">
               <div class="font-black text-amber-900 mb-2">Some selected services may still need in person verification</div>
               <p class="text-sm font-medium text-amber-800">
@@ -1223,6 +1226,42 @@
     }
   </style>
 
+  <link rel="stylesheet" href="/leaflet.css">
+  <script defer src="/leaflet.js"></script>
+  <script type="module" src="/portfolio.mjs"></script>
+  <style>
+    #portfolio {background:#f0f7fa;color:#173352;padding:clamp(36px,6vw,84px) 5%;scroll-margin-top:80px}
+    #portfolio [hidden]{display:none!important}
+    #portfolio>div{max-width:1080px;margin:auto}
+    #portfolio h2{font-size:clamp(30px,4vw,48px);font-weight:850;letter-spacing:-.035em;line-height:1.1;margin:10px 0 16px}
+    #portfolio p{max-width:64ch;line-height:1.6}
+    #portfolio .links{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px}
+    #portfolio select,#portfolio .links a{background:white;border:1px solid #c9dbe7;border-radius:14px;font-weight:700;padding:12px 16px}
+    #portfolio .links a:first-child{background:#173d85;color:white}
+    #workMap{height:clamp(280px,45vh,460px);margin:16px 0 8px;border-radius:20px;isolation:isolate}
+    #workMap .visit{display:grid;place-items:center;border:2px solid white;background:#09695f;color:white;border-radius:100%;font:bold 14px system-ui;box-shadow:0 2px 7px #16345055}
+    #workMap .area{background:#55647a}
+    #workServices{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    #workServices span{background:white;border-radius:10px;padding:7px 12px}
+  </style>
+  <section id="portfolio">
+    <div>
+      <strong style="color:#09695f;letter-spacing:.12em;font-size:13px">JANELA ENTERPRISE</strong>
+      <h2>Work in your neighborhood</h2>
+      <p id="workIntro"></p>
+      <div id="workDetails" hidden>
+        <div class="links">
+          <select id="workZip" aria-label="Service ZIP code"></select>
+          <select id="workKind" aria-label="Property type"><option value="">All work</option><option>Residential</option><option>Commercial</option><option>Subcontracted</option></select>
+          <strong id="workCount" aria-live="polite"></strong>
+        </div>
+        <div id="workMap" aria-label="Approximate service locations"></div>
+        <small id="workLegend">Green shows approximate properties. Gray shows general areas. Numbers count completed visits.</small>
+        <div id="workServices"></div>
+      </div>
+      <div class="links"><a href="#estimator">Get my quote</a><a href="#reviews">Read customer reviews →</a></div>
+    </div>
+  </section>
   <section id="reviews">
     <div id="reviews-section">
       <div class="rv-shell">
