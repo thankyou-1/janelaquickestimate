@@ -197,14 +197,15 @@ async function loadPublicReviews() {
   renderEverything();
 
   try {
-    const q = query(collection(db, "publicReviews"), orderBy("createdAt", "desc"));
-    const snapshot = await getDocs(q);
-
-    const dbReviews = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-
+    let dbReviews;
+    try {
+      const {readReviews}=await import("/public-reviews.mjs");
+      dbReviews=await readReviews();
+    } catch {
+      const q=query(collection(db, "publicReviews"), orderBy("createdAt", "desc"));
+      const snapshot=await getDocs(q);
+      dbReviews=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+    }
     publicReviews = [...starterReviews, ...dbReviews];
     renderEverything();
   } catch (error) {
