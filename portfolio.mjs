@@ -17,15 +17,20 @@ function render(){
     const tag=document.createElement("span");tag.textContent=s;return tag;
   }));
   markers?.clearLayers();
-  box.hidden=el("workLegend").hidden=!points.size||!window.L;
+  box.hidden=!window.L;
+  el("workLegend").hidden=!points.size||box.hidden;
   if(box.hidden)return;
   if(!map){
-    map=L.map(box,{scrollWheelZoom:false});
+    map=L.map(box,{scrollWheelZoom:false,dragging:!L.Browser.mobile});
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
     markers=L.layerGroup().addTo(map);
   }
   map.invalidateSize();
   const bounds=L.latLngBounds();
+  if(!zip.value||!points.size){
+    // Include all service towns even before the first portfolio is published.
+    for(const point of [[30.8327,-83.2785],[30.8366,-83.9788],[30.9913,-83.3729],[30.7849,-83.5599]])bounds.extend(point);
+  }
   for(const {point,count,property} of points.values()){
     bounds.extend(point);
     L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon({className:property?"visit":"visit area",html:String(count),iconSize:[34,34]})}).addTo(markers);
@@ -59,7 +64,7 @@ async function refresh(){
     el("workLink").hidden=el("workDetails").hidden=!rows.length;
     filter();
   }catch{
-    last=null;rows=[];el("workIntro").textContent="";
+    last=undefined;rows=[];el("workIntro").textContent="";
     el("workLink").hidden=el("workDetails").hidden=true;filter();
   }finally{loading=false}
 }

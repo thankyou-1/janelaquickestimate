@@ -8,3 +8,4 @@ for(const path of [
 for(const file of ["leaflet.js","leaflet.css","leaflet.js.map"])await copyFile("node_modules/leaflet/dist/"+file,"dist/"+file);
 await copyFile("node_modules/leaflet/LICENSE","dist/leaflet-LICENSE.txt");
 await copyFile("portfolio.mjs","dist/portfolio.mjs");
+await copyFile("home.svg","dist/home.svg");
