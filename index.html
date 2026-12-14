@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Janela Enterprise | House & Window Washing</title>
+  <title>Janela Enterprise | House Softwash & Window Cleaning</title>
   <meta
     name="description"
-    content="Janela Enterprise provides window cleaning, house washing, surface cleaning, and roof cleaning in Valdosta, Thomasville, Hahira, Quitman, and surrounding South Georgia areas."
+    content="Janela Enterprise provides window cleaning, House Softwash, surface cleaning, and roof cleaning in Valdosta, Thomasville, Hahira, Quitman, and surrounding South Georgia areas."
   />
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -38,7 +38,7 @@
         <div>
           <div class="text-xl font-black uppercase tracking-tight">Janela Enterprise</div>
           <div class="text-[10px] uppercase tracking-[0.28em] text-sky-600 font-bold">
-            House & Window Washing
+            House Softwash & Window Cleaning
           </div>
         </div>
       </div>
@@ -138,7 +138,7 @@
         <div class="absolute -bottom-6 left-6 right-6 rounded-3xl border border-white/60 bg-white/95 backdrop-blur p-5 shadow-soft">
           <div class="font-bold text-slate-900 mb-1">Locally owned. Built for trust.</div>
           <div class="text-sm text-slate-500 font-medium">
-            House washing, window cleaning, and exterior cleaning for South Georgia property owners.
+            House Softwash, window cleaning, and exterior cleaning for South Georgia property owners.
           </div>
         </div>
       </div>
@@ -250,7 +250,8 @@
 
               <label class="service-option rounded-2xl border-2 border-slate-200 p-5 font-bold cursor-pointer hover:border-blue-900 hover:bg-blue-50 transition">
                 <input type="checkbox" class="sr-only service-check" value="house">
-                House Washing
+                <div>House Softwash</div>
+                <div class="mt-1 text-xs font-medium text-slate-500 normal-case">Exterior cleaning for your home.</div>
               </label>
 
               <label class="service-option rounded-2xl border-2 border-slate-200 p-5 font-bold cursor-pointer hover:border-blue-900 hover:bg-blue-50 transition">
@@ -371,7 +372,7 @@
           <!-- STEP 3 HOUSE -->
           <div class="step hidden" data-step="3">
             <div id="houseStepWrap">
-              <h3 class="text-2xl font-black mb-6">House washing details</h3>
+              <h3 class="text-2xl font-black mb-6">House Softwash details</h3>
 
               <div class="grid md:grid-cols-2 gap-5 mb-5">
                 <div>
@@ -667,10 +668,10 @@
               </div>
 
               <div class="mb-5">
-                <div class="font-black text-slate-900 mb-2">House Washing</div>
+                <div class="font-black text-slate-900 mb-2">House Softwash</div>
                 <ul class="space-y-2 text-slate-600 font-medium">
                   <li>• Uses square footage, material, condition, and story multiplier</li>
-                  <li>• House wash minimum: $150</li>
+                  <li>• House Softwash minimum: $150</li>
                 </ul>
               </div>
 
@@ -1716,7 +1717,7 @@
           <img src="logo.png" alt="Janela Enterprise Logo" class="h-12 w-12 object-contain rounded-xl bg-white" />
           <div>
             <div class="text-2xl font-black uppercase">Janela Enterprise</div>
-            <div class="text-xs uppercase tracking-[0.28em] text-sky-400 font-bold">House & Window Washing</div>
+            <div class="text-xs uppercase tracking-[0.28em] text-sky-400 font-bold">House Softwash & Window Cleaning</div>
           </div>
         </div>
         <p class="max-w-md text-slate-400 font-medium leading-7">
@@ -2052,7 +2053,7 @@
 
     function getHouseTotal() {
       if (!selectedServices.includes('house')) {
-        return { total: 0, detail: 'No house washing selected' };
+        return { total: 0, detail: 'No House Softwash selected' };
       }
 
       const sqft = Number(document.getElementById('houseSqft').value || 0);
@@ -2061,7 +2062,7 @@
       const stories = document.getElementById('houseStories').value;
 
       if (!sqft || sqft <= 0) {
-        return { total: 0, detail: 'House wash missing square footage' };
+        return { total: 0, detail: 'House Softwash missing square footage' };
       }
 
       const rate = HOUSE_WASH_PRICING[surfaceType]?.[condition] || 0;
@@ -2159,7 +2160,7 @@
     function getDiscountServiceText() {
       const serviceNames = [];
       if (selectedServices.includes('windows')) serviceNames.push('window cleaning');
-      if (selectedServices.includes('house')) serviceNames.push('house washing');
+      if (selectedServices.includes('house')) serviceNames.push('House Softwash');
       if (selectedServices.includes('surface')) serviceNames.push('surface cleaning');
       if (selectedServices.includes('roof')) serviceNames.push('roof cleaning');
 
@@ -2194,7 +2195,7 @@
     function updateHiddenFields() {
       const result = calculateEstimate();
 
-      document.getElementById('hiddenSelectedServices').value = selectedServices.join(', ');
+      document.getElementById('hiddenSelectedServices').value = selectedServices.map(s=>s==='house'?'House Softwash':s).join(', ');
       document.getElementById('hiddenEstimatedPrice').value = `$${result.discountedTotal.toFixed(2)}`;
       document.getElementById('hiddenBaseEstimate').value = `$${result.baseTotal.toFixed(2)}`;
       document.getElementById('hiddenInPersonServices').value = getInPersonServices().join(', ');
@@ -2214,7 +2215,7 @@
         Timeline: document.getElementById('timeline').value.trim(),
         Notes: document.getElementById('customerNotes').value.trim(),
 
-        'Selected Services': selectedServices.join(', '),
+        'Selected Services': selectedServices.map(s=>s==='house'?'House Softwash':s).join(', '),
         'Estimated Price': `$${result.discountedTotal.toFixed(2)}`,
         'Base Estimate Before Discount': `$${result.baseTotal.toFixed(2)}`,
         'Discount Code': 'JANELA50',
@@ -2290,7 +2291,7 @@
         `Phone: ${phone}`,
         `Address: ${address}`,
         `Timeline: ${timeline}`,
-        `Services: ${selectedServices.join(', ') || 'N/A'}`,
+        `Services: ${selectedServices.map(s=>s==='house'?'House Softwash':s).join(', ') || 'N/A'}`,
         `Estimate: $${result.discountedTotal.toFixed(2)}`
       ];
 
