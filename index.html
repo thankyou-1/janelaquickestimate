@@ -1514,6 +1514,15 @@
     document.getElementById("rv-showSurveyBtn").addEventListener("click", () => showOnlyCard("survey"));
     document.getElementById("rv-reviewPromptBtn").addEventListener("click", () => showOnlyCard("review"));
 
+    // Acknowledge only a successful submission made through a visit link.
+    const visitKey = new URLSearchParams(location.search).get("visit");
+    function acknowledgeVisit(){
+      if(!/^[a-f0-9-]{36}$/.test(visitKey||""))return;
+      fetch("https://janelacrm.netlify.app/.netlify/functions/visit-feedback",{
+        method:"POST",keepalive:true,credentials:"omit",referrerPolicy:"origin",
+        body:JSON.stringify({action:"done",id:visitKey})
+      }).catch(()=>{});
+    }
     document.getElementById("rv-reviewForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       clearMessage(reviewMessage);
@@ -1527,11 +1536,13 @@
           const review={name,rating,text,gender:selectedGender,avatarColor:selectedColor,createdAt:serverTimestamp()};
           if(/^\d{5}$/.test(zip))review.serviceZip=zip;
           await addDoc(collection(db, "publicReviews"), review);
+          acknowledgeVisit();
           showMessage(reviewMessage, "Thank you for your review. Your feedback has been submitted.", "success");
           e.target.reset();
           await loadPublicReviews();
         } else {
           await addDoc(collection(db, "privateFeedback"), { name, rating, text, gender: selectedGender, avatarColor: selectedColor, createdAt: serverTimestamp() });
+          acknowledgeVisit();
           showMessage(reviewMessage, "Thank you for your feedback. We appreciate you sharing your experience and will use it to improve.", "info");
           e.target.reset();
         }
