@@ -38,9 +38,10 @@ async function call(action,fields={}){
   return result;
 }
 try{
-  const {welcome,reward,minimum,photos}=await call("view");
+  const {welcome,reward,minimum,photos,three}=await call("view");
   const money=n=>"$"+(n/100).toFixed(2);
-  if(welcome||reward)document.querySelector("#offer").textContent=[
+  if(three||welcome||reward)document.querySelector("#offer").textContent=[
+    three?"New customers get 15% off their first qualifying service. The first three customers who complete and fully pay for qualifying work earn their referrer 10%, 10% and 5% toward future service. The link stays valid after three.":"",
     welcome?"New customers can receive up to "+money(welcome)+" off their first qualifying service.":"",
     reward?"Your referrer can earn "+money(reward)+" in credit after completed, fully paid service.":"",
     minimum?"Minimum service value before referral savings is "+money(minimum)+".":"","Eligibility confirmed at estimate."
