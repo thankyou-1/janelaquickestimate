@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connect with Janela</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef6f6;color:#10334b;font:16px/1.45 system-ui,sans-serif}
+main{max-width:510px;margin:auto;padding:20px 18px 50px}header{display:flex;gap:14px;align-items:center;margin-bottom:14px}img{width:86px;height:72px;object-fit:contain}
+header strong{font-size:19px}h1{font-size:26px;line-height:1.2;margin:0 0 8px}p{margin:6px 0 16px}
+article{background:white;padding:20px;border-radius:22px;box-shadow:0 5px 15px #0833480d}
+label,summary,legend{font-weight:600;font-size:15px}label{display:block;margin:10px 0}
+button,.action,input:not([type=checkbox]),textarea{display:block;font:inherit;font-size:16px;border-radius:12px;border:1px solid #b7cbd2;padding:12px;width:100%;background:white;color:inherit;margin-top:5px}
+button,.action,summary{cursor:pointer}button,.action{text-align:center;text-decoration:none;font-weight:650;margin:10px 0}button:disabled{opacity:.6}
+.primary{background:#056858;color:white;border:none;padding:15px}
+details{border-top:1px solid #e2ebef;padding:12px 0}input[type=checkbox]{accent-color:#056858;width:19px;height:19px;flex-shrink:0}
+.check{display:flex;align-items:flex-start;gap:8px;font-weight:400}
+small{color:#4d6570}a{color:#056858}footer{text-align:center;margin-top:20px}
+[hidden]{display:none!important}#error{color:#9c3027}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog{width:min(92%,420px);border:none;border-radius:20px;padding:22px;color:inherit}dialog::backdrop{background:#0d293b99}</style></head><body>
+<main><header><img src="/logo.png" alt="Janela"><div><strong id="brand">Janela Enterprise</strong><div id="person"></div></div></header>
+<article>
+<div id="loading">Opening contact card…</div>
+<form id="exchange" hidden>
+<h1>Let’s stay in touch</h1>
+<p>Share your details and I’ll get in touch about your project.</p>
+<button type="button" id="pick" hidden>Choose my contact</button>
+<button type="button" id="upload">Fill from my contact card (.vcf)</button>
+<input id="file" hidden type="file" accept=".vcf,text/vcard,text/x-vcard">
+<small>Or tap below to use autofill. Check your details before sharing.</small>
+<div id="cardStatus" role="status"></div>
+<label>Your name<input name="name" required autocomplete="name" maxlength="100"></label>
+<label>Phone<input type="tel" name="phone" required autocomplete="tel" maxlength="35"></label>
+<label>Email (optional)<input type="email" name="email" autocomplete="email" maxlength="150"></label>
+<details id="address"><summary>Company & service address (optional)</summary>
+<label>Company<input name="company" autocomplete="organization"></label>
+<label>Street<input name="street" autocomplete="address-line1"></label>
+<label>City<input name="city" autocomplete="address-level2"></label>
+<div class="pair"><label>State<input name="state" autocomplete="address-level1"></label>
+<label>ZIP<input name="zip" autocomplete="postal-code" inputmode="numeric"></label></div></details>
+<details><summary>What are you interested in? (optional)</summary>
+<div id="services"></div><label>Anything else?<textarea name="notes" maxlength="500"></textarea></label></details>
+<input name="trap" hidden autocomplete="off" tabindex="-1">
+<label class="check"><input type="checkbox" name="consent" required>I agree to a call or text from Janela about my request.</label>
+<small>We’ll use your contact information to follow up about the services you’re interested in. You can ask us to stop contacting you at any time or reply STOP to a text. Message and data rates may apply.</small>
+<p role="alert" id="missing"></p>
+<button class="primary" id="send">Connect with Kyle</button>
+</form>
+<section hidden id="success"><h1>You’re connected!</h1><p id="thanks"></p></section>
+<p role="alert" id="error"></p>
+<div id="card" hidden>
+<a id="save" class="action" download="Janela.vcf">Save Kyle to Contacts</a>
+<a class="action" id="estimate" href="/#estimator">Get an instant estimate</a>
+<a class="action" href="/#portfolio">Explore local work</a>
+<a class="action" href="/#reviews">Read reviews</a>
+<a class="action" href="https://circo.me/jruiIIyCnbdeG1o8bsDtD7WP8ZI2">View my Circo card</a>
+</div>
+</article>
+<footer><a href="/">Janela home</a> · <a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a></footer>
+</main>
+<dialog id="reminder" aria-labelledby="question">
+<h2 id="question">Would you like me to reach out?</h2>
+<p>You’re welcome to save my card or keep browsing. If you continue without sending your details, I won’t have a way to follow up about your project.</p>
+<button class="primary" id="back">Go back to my details</button>
+<button id="skip">Continue without sharing</button>
+</dialog><script type="module" src="/connect.mjs"></script></body></html>

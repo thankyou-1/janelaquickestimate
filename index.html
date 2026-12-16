@@ -1805,6 +1805,16 @@
     let leadSubmitted = false;
 
     const TOTAL_STEPS = 7;
+    try {
+      const details=JSON.parse(sessionStorage.getItem("exchangePrefill")||"null");
+      sessionStorage.removeItem("exchangePrefill");
+      if(details&&Date.now()-details.at<300000){
+        for(const key of ["Name","Phone","Address"]){
+          const field=document.getElementById("customer"+key);
+          if(field&&!field.value)field.value=details[key.toLowerCase()]||"";
+        }
+      }
+    } catch {}
     const FORM_ENDPOINT = '/.netlify/functions/lead-intake';
 
     const steps = document.querySelectorAll('.step');
