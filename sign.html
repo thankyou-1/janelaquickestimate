@@ -324,6 +324,7 @@
 
         injectDocument(data.documentHtml || '');
         showView('app');
+        import('./view-signal.js').then(m=>m.trackView('agreement',token,'https://janelacrm.netlify.app/.netlify/functions/document-views')).catch(()=>{});
       } catch (e) {
         showError('Could not load document. Please try again.');
       }
@@ -433,6 +434,7 @@
         var data = await res.json();
         if (res.ok && data.success) {
           showView('view-success');
+          window.dispatchEvent(new Event("document-finished"));
         } else {
           alert(data.error || 'Failed to submit. Please try again.');
           btn.disabled = false;
