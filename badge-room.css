@@ -1,0 +1,8 @@
+@media screen {
+  :root { --badge-room:max(88px,calc(60px + env(safe-area-inset-bottom,0px))) }
+  html { scroll-padding-bottom:var(--badge-room) }
+  body::after { content:""; display:block; height:var(--badge-room); flex-shrink:0 }
+  body:has(#sign-panel,#bottom-panel)::after { display:none }
+  dialog,#ask-sheet { box-sizing:border-box; max-height:calc(100dvh - var(--badge-room) - 20px); overflow-y:auto; margin-bottom:var(--badge-room) }
+  #sign-panel,#review,#bottom-panel { position:relative; bottom:auto; padding-bottom:var(--badge-room) }
+}
