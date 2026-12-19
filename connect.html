@@ -16,7 +16,15 @@ details{border-top:1px solid #e2ebef;padding:12px 0}input[type=checkbox]{accent-
 .check{display:flex;align-items:flex-start;gap:8px;font-weight:400}
 small{color:#4d6570}a{color:#056858}footer{text-align:center;margin-top:20px}
 [hidden]{display:none!important}#error{color:#9c3027}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-dialog{width:min(92%,420px);border:none;border-radius:20px;padding:22px;color:inherit}dialog::backdrop{background:#0d293b99}</style></head><body>
+dialog{width:min(92%,420px);border:none;border-radius:20px;padding:22px;color:inherit}dialog::backdrop{background:#0d293b99}.town{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:7px}.town label{min-width:0}
+#services{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#services label{margin:0;padding:7px;align-items:center;background:#f1f6fa;border-radius:10px;font-size:14px;gap:4px;line-height:1.2}
+#services label:last-child{grid-column:1/-1}
+#services input{margin:2px}#services label:has(:checked){background:#d6f5e9;color:#075642}
+label{margin:6px 0}input:not([type=checkbox]){padding:9px;margin-top:3px}details{padding:9px 0}
+#save.primary{font-size:19px;padding:18px;background:#087448}#estimate{background:#edf5ff;color:#17477b;border-color:#cbddf1}
+#upload{font-size:14px;padding:8px}article{padding:15px}
+</style></head><body>
 <main><header><img src="/logo.png" alt="Janela"><div><strong id="brand">Janela Enterprise</strong><div id="person"></div></div></header>
 <article>
 <div id="loading">Opening contact card…</div>
@@ -31,28 +39,26 @@ dialog{width:min(92%,420px);border:none;border-radius:20px;padding:22px;color:in
 <label>Your name<input name="name" required autocomplete="name" maxlength="100"></label>
 <label>Phone<input type="tel" name="phone" required autocomplete="tel" maxlength="35"></label>
 <label>Email (optional)<input type="email" name="email" autocomplete="email" maxlength="150"></label>
-<details id="address"><summary>Company & service address (optional)</summary>
+<details open id="address"><summary>Company & service address (optional)</summary>
 <label>Company<input name="company" autocomplete="organization"></label>
 <label>Street<input name="street" autocomplete="address-line1"></label>
-<label>City<input name="city" autocomplete="address-level2"></label>
-<div class="pair"><label>State<input name="state" autocomplete="address-level1"></label>
+<div class="town"><label>City<input name="city" autocomplete="address-level2"></label>
+<label>State<input name="state" autocomplete="address-level1"></label>
 <label>ZIP<input name="zip" autocomplete="postal-code" inputmode="numeric"></label></div></details>
-<details><summary>What are you interested in? (optional)</summary>
-<div id="services"></div><label>Anything else?<textarea name="notes" maxlength="500"></textarea></label></details>
+<details open><summary>What are you interested in? (optional)</summary>
+<div id="services"></div><label>Anything else?<textarea rows="1" name="notes" maxlength="500"></textarea></label></details>
 <input name="trap" hidden autocomplete="off" tabindex="-1">
 <label class="check"><input type="checkbox" name="consent" required>I agree to a call or text from Janela about my request.</label>
 <small>We’ll use your contact information to follow up about the services you’re interested in. You can ask us to stop contacting you at any time or reply STOP to a text. Message and data rates may apply.</small>
 <p role="alert" id="missing"></p>
 <button class="primary" id="send">Connect with Kyle</button>
+<button id="onlySave" type="button" style="font-size:14px;border:none;padding:4px;color:#425d75">Just save the contact without sharing</button>
 </form>
 <section hidden id="success"><h1>You’re connected!</h1><p id="thanks"></p></section>
 <p role="alert" id="error"></p>
 <div id="card" hidden>
 <a id="save" class="action" download="Janela.vcf">Save Kyle to Contacts</a>
 <a class="action" id="estimate" href="/#estimator">Get an instant estimate</a>
-<a class="action" href="/#portfolio">Explore local work</a>
-<a class="action" href="/#reviews">Read reviews</a>
-<a class="action" href="https://circo.me/jruiIIyCnbdeG1o8bsDtD7WP8ZI2">View my Circo card</a>
 </div>
 </article>
 <footer><a href="/">Janela home</a> · <a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a></footer>
