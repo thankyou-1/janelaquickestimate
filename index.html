@@ -1162,7 +1162,7 @@
         </div>
         </div>
         <div id="workMap" hidden aria-label="Approximate service locations"></div>
-        <small id="workLegend" hidden>Pins show approximate locations of past jobs.</small>
+        <small id="workLegend" hidden>Pins show approximate locations of past jobs. Tap a star to read a review.</small>
         <div id="workServices"></div>
         <div id="workPhotos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:16px"></div>
       </div>
@@ -1280,6 +1280,10 @@
                 <label for="rv-reviewZip">Service ZIP (optional)</label>
                 <input id="rv-reviewZip" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="5-digit ZIP" aria-describedby="zipPrivacy">
                 <small id="zipPrivacy">Enter a ZIP only if you agree to publish it with your review so neighbors can see approximate distances. Leave blank to skip.</small>
+                <div id="visitPermission" hidden style="margin:14px 0">
+                  <small>This feedback goes with your visit. If published, your review can also appear on our work map.</small>
+                  <label><input type="checkbox" id="visitPin" style="width:auto"> Show my public review on the approximate map pin and with nearby jobs. My street address stays private.</label>
+                </div>
                 <label for="rv-reviewText">Tell us about your experience</label>
                 <textarea id="rv-reviewText" placeholder="What stood out to you about the service?" required></textarea>
               </div>
@@ -1360,7 +1364,7 @@
   <script type="module" src="./nearby.mjs"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp }
+    import { getFirestore, collection, doc, setDoc, addDoc, getDocs, query, orderBy, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1486,6 +1490,7 @@
           const snapshot=await getDocs(q);
           dbReviews=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
         }
+        window.janelaPublicReviews=dbReviews;
         window.dispatchEvent(new CustomEvent("public-feedback",{detail:dbReviews}));
         publicReviews = [...starterReviews, ...dbReviews];
         renderEverything();
@@ -1518,11 +1523,25 @@
 
     // Acknowledge only a successful submission made through a visit link.
     const visitKey = new URLSearchParams(location.search).get("visit");
-    function acknowledgeVisit(){
+    const linkedVisit=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(visitKey||"");
+    const visitZip=new URLSearchParams(location.search).get("zip");
+    if(linkedVisit){
+      document.getElementById("visitPermission").hidden=false;
+      if(/^\d{5}$/.test(visitZip||"")){
+        const field=document.getElementById("rv-reviewZip");
+        field.placeholder="Optional";
+        const use=document.createElement("button");
+        use.type="button";use.textContent="Use my service ZIP · "+visitZip;
+        use.onclick=()=>{field.value=visitZip};
+        field.after(use);
+      }
+      window.addEventListener("load",()=>requestAnimationFrame(()=>reviewFormCard.scrollIntoView({block:"center"})),{once:true});
+    }
+    function acknowledgeVisit(pin){
       if(!/^[a-f0-9-]{36}$/.test(visitKey||""))return;
       fetch("https://janelacrm.netlify.app/.netlify/functions/visit-feedback",{
         method:"POST",keepalive:true,credentials:"omit",referrerPolicy:"origin",
-        body:JSON.stringify({action:"done",id:visitKey})
+        body:JSON.stringify({action:"done",id:visitKey,pin})
       }).catch(()=>{});
     }
     document.getElementById("rv-reviewForm").addEventListener("submit", async (e) => {
@@ -1537,8 +1556,13 @@
           const zip=document.getElementById("rv-reviewZip").value.trim();
           const review={name,rating,text,gender:selectedGender,avatarColor:selectedColor,createdAt:serverTimestamp()};
           if(/^\d{5}$/.test(zip))review.serviceZip=zip;
-          await addDoc(collection(db, "publicReviews"), review);
-          acknowledgeVisit();
+          let pin;
+          if(linkedVisit&&document.getElementById("visitPin").checked){
+            const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pin:"+visitKey));
+            pin=Array.from(new Uint8Array(hash).slice(0,10),n=>n.toString(16).padStart(2,"0")).join("");
+            await setDoc(doc(db,"publicReviews",pin),review);
+          }else await addDoc(collection(db,"publicReviews"),review);
+          acknowledgeVisit(pin);
           showMessage(reviewMessage, "Thank you for your review. Your feedback has been submitted.", "success");
           e.target.reset();
           await loadPublicReviews();

@@ -29,14 +29,15 @@ if(typeof document!=="undefined"){
     box.hidden=true;
     const zip=byId("quoteZip").value.trim()||byId("customerAddress").value.trim().match(/\b(\d{5})(?:-\d{4})?$/)?.[1];
     let centers={};
-    if(zip&&rows.some(r=>r.serviceZip)){
+    const located=rows.map(r=>r.serviceZip?r:{...r,serviceZip:window.janelaReviewAreas?.get(r.id)});
+    if(zip&&located.some(r=>r.serviceZip)){
       try{
         lookup??=fetch("./zip-centers.json").then(res=>res.json());
         centers=await lookup;
       }catch{lookup=null}
     }
     if(key!==version)return;
-    const picks=recommendations(rows,zip,centers);
+    const picks=recommendations(located,zip,centers);
     if(!picks.length)return;
     const local=Number.isFinite(picks[0].miles);
     box.replaceChildren();
@@ -52,6 +53,7 @@ if(typeof document!=="undefined"){
     if(local)add("small","Approximate straight-line distances between ZIP centers. US postal data © GeoNames, rounded (CC BY 4.0, geonames.org).","mt-4 block text-slate-500");
     box.hidden=false;
   }
+  window.addEventListener("review-areas",render);
   window.addEventListener("public-feedback",e=>{rows=e.detail;render()});
   window.addEventListener("quote-ready",()=>{ready=true;render()});
 }

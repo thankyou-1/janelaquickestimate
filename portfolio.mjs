@@ -1,7 +1,9 @@
 const el=id=>document.getElementById(id);
 const zip=el("workZip"),kind=el("workKind"),box=el("workMap");
 let photos=[],rows=[],map,markers,requested="",last,loading=false;
+window.addEventListener("public-feedback",()=>{if(rows.length)render()});
 function render(){
+  const reviews=new Map((window.janelaPublicReviews||[]).map(r=>[r.id,r.text]));
   const gallery=el("workPhotos");
   gallery.replaceChildren();
   for(const p of photos.filter(p=>(!zip.value||p.zip===zip.value)&&(!kind.value||p.type===kind.value))){
@@ -21,7 +23,8 @@ function render(){
     services.add(v.service);
     if(!v.point)continue;
     const key=[v.property,...v.point].join(",");
-    const group=points.get(key)||{...v,count:0};
+    const group=points.get(key)||{...v,count:0,quotes:[]};
+    if(v.property&&reviews.has(v.reviewId))group.quotes.push(reviews.get(v.reviewId));
     group.count++;
     points.set(key,group);
   }
@@ -44,9 +47,15 @@ function render(){
     // Include all service towns even before the first portfolio is published.
     for(const point of [[30.8327,-83.2785],[30.8366,-83.9788],[30.9913,-83.3729],[30.7849,-83.5599]])bounds.extend(point);
   }
-  for(const {point,count,property} of points.values()){
+  for(const {point,count,property,quotes} of points.values()){
     bounds.extend(point);
-    L.marker(point,{interactive:false,keyboard:false,icon:L.divIcon({className:property?"visit":"visit area",html:String(count),iconSize:[34,34]})}).addTo(markers);
+    const marker=L.marker(point,{interactive:!!quotes.length,keyboard:!!quotes.length,title:quotes.length?"Read customer feedback":"",icon:L.divIcon({className:property?"visit":"visit area",html:String(count)+(quotes.length?" ★":""),iconSize:[34,34]})}).addTo(markers);
+    if(quotes.length){
+      const note=document.createElement("div");
+      note.style.cssText="white-space:pre-line;max-height:180px;overflow:auto;overflow-wrap:anywhere";
+      note.textContent=quotes.join("\n\n");
+      marker.bindPopup(note);
+    }
   }
   map.fitBounds(bounds,{padding:[28,28],maxZoom:14,animate:false});
 }
@@ -72,6 +81,8 @@ async function refresh(){
     if(!Array.isArray(data.visits))throw Error();
     if(last===JSON.stringify([data.visits,data.photos||[]])&&el("workIntro").textContent===(data.bio||""))return;
     rows=data.visits;
+    window.janelaReviewAreas=new Map(rows.filter(r=>r.reviewId&&r.property&&r.zip).map(r=>[r.reviewId,r.zip]));
+    window.dispatchEvent(new Event("review-areas"));
     photos=data.photos||[];last=JSON.stringify([rows,photos]);
     el("workIntro").textContent=data.bio||"";
     el("workLink").hidden=el("workDetails").hidden=!rows.length;
