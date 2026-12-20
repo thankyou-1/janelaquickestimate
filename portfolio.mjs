@@ -1,7 +1,20 @@
 const el=id=>document.getElementById(id);
 const zip=el("workZip"),kind=el("workKind"),box=el("workMap");
-let rows=[],map,markers,requested="",last,loading=false;
+let photos=[],rows=[],map,markers,requested="",last,loading=false;
 function render(){
+  const gallery=el("workPhotos");
+  gallery.replaceChildren();
+  for(const p of photos.filter(p=>(!zip.value||p.zip===zip.value)&&(!kind.value||p.type===kind.value))){
+    if(!/^[a-f0-9-]{36}$/.test(p.id))continue;
+    const figure=document.createElement("figure"),img=new Image(),caption=document.createElement("figcaption");
+    figure.style.margin="0";
+    img.alt="Before and after "+p.service;
+    img.loading="lazy";img.style.cssText="width:100%;border-radius:14px";
+    img.onerror=()=>figure.remove();
+    img.src="https://janelacrm.netlify.app/.netlify/functions/work-photo?id="+p.id;
+    caption.textContent=p.service+(p.type==="Subcontracted"?" · Subcontracted":"");
+    figure.append(img,caption);gallery.append(figure);
+  }
   const visible=rows.filter(v=>(!zip.value||v.zip===zip.value)&&(!kind.value||v.type===kind.value));
   const points=new Map(),services=new Set();
   for(const v of visible){
@@ -57,14 +70,14 @@ async function refresh(){
     if(!res.ok)throw Error();
     const data=await res.json();
     if(!Array.isArray(data.visits))throw Error();
-    if(last===JSON.stringify(data.visits)&&el("workIntro").textContent===(data.bio||""))return;
+    if(last===JSON.stringify([data.visits,data.photos||[]])&&el("workIntro").textContent===(data.bio||""))return;
     rows=data.visits;
-    last=JSON.stringify(rows);
+    photos=data.photos||[];last=JSON.stringify([rows,photos]);
     el("workIntro").textContent=data.bio||"";
     el("workLink").hidden=el("workDetails").hidden=!rows.length;
     filter();
   }catch{
-    last=undefined;rows=[];el("workIntro").textContent="";
+    last=undefined;rows=[];photos=[];el("workIntro").textContent="";
     el("workLink").hidden=el("workDetails").hidden=true;filter();
   }finally{loading=false}
 }
