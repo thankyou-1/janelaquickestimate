@@ -1,5 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
 
+// Sends the lead's id to the CRM, which looks it up and alerts the owner's phone.
+async function alertOwner(id) {
+  try {
+    await fetch('https://janelacrm.netlify.app/.netlify/functions/owner-alerts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'lead', id: String(id) }),
+      signal: AbortSignal.timeout(4000)
+    });
+  } catch (err) {
+    console.warn('Lead alert not sent:', err.message);
+  }
+}
+
 export async function handler(event) {
   try {
     const data = event.body ? JSON.parse(event.body) : null;
@@ -16,7 +30,7 @@ if (!data) {
       process.env.SUPABASE_SERVICE_KEY
     );
 
-        const { error: dbError } = await supabase
+        const { data: saved, error: dbError } = await supabase
       .from('website_leads')
       .insert([
         {
@@ -63,7 +77,9 @@ if (!data) {
           base_estimate: data["Base Estimate Before Discount"] || '',
           in_person_services: data["Services Requiring In Person Quote"] || ''
         }
-      ]);
+      ])
+      .select('id')
+      .single();
 
     if (dbError) {
       return {
@@ -71,6 +87,8 @@ if (!data) {
         body: JSON.stringify({ error: dbError.message })
       };
     }
+
+    await alertOwner(saved?.id);
 
     const emailPayload = {
       _subject: 'New Janela Enterprise Estimate Request',
