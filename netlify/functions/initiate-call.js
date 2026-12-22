@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { requireApiKey } from './utils/auth.js';
+import { requireOwner } from './utils/auth.js';
 
 const TWILIO_BASE = `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}`;
 
@@ -27,7 +27,7 @@ export async function handler(event) {
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
-  const authErr = requireApiKey(event, headers);
+  const authErr = await requireOwner(event, headers);
   if (authErr) return authErr;
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
 
@@ -43,7 +43,7 @@ export async function handler(event) {
     // Bridge call: Twilio calls MY phone first.
     // When I answer, it dials the client — client sees the Twilio number.
     // TwiML: <Dial callerId="TWILIO_NUMBER">CLIENT_NUMBER</Dial>
-    const twiml = `<Response><Dial callerId="${process.env.TWILIO_PHONE_NUMBER}" action="${process.env.URL || 'https://janelaquickestimate.netlify.app'}/.netlify/functions/call-status-twiml?clientId=${encodeURIComponent(clientId||'')}&amp;clientName=${encodeURIComponent(clientName||'')}&amp;clientPhone=${encodeURIComponent(clientNorm)}">${clientNorm}</Dial></Response>`;
+    const twiml = `<Response><Dial callerId="${process.env.TWILIO_PHONE_NUMBER}">${clientNorm}</Dial></Response>`;
 
     const statusCallbackBase = `${process.env.URL || 'https://janelaquickestimate.netlify.app'}/.netlify/functions/call-status`;
 

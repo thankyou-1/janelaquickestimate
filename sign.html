@@ -38,20 +38,6 @@
       background: #fff;
     }
 
-    /* ── Document content (injected) ── */
-    #doc-content {
-      padding: 20px 16px 32px;
-      max-width: 700px;
-      margin: 0 auto;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      color: #111827;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    #doc-content table { border-collapse: collapse; width: 100%; margin-bottom: 12px; }
-    #doc-content td, #doc-content th { border: 1px solid #e5e7eb; padding: 6px 10px; font-size: 12px; text-align: left; }
-    #doc-content th { background: #f3f4f6; font-weight: 700; }
-
     /* ── Sticky sign panel ── */
     #sign-panel {
       position: sticky; bottom: 0; z-index: 50;
@@ -178,7 +164,6 @@
 
     <!-- Scrollable document -->
     <div id="doc-area">
-      <div id="doc-content"></div>
     </div>
 
     <!-- Sticky sign panel -->
@@ -255,6 +240,16 @@
     }
 
     // ── Init ─────────────────────────────────────────────────────────────
+    // Documents open in a locked frame: they can be read, but nothing inside them can run.
+    function documentFrame(html, title) {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox','');
+      frame.title = title;
+      frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
+      frame.srcdoc = '<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src data: https:">' + html;
+      return frame;
+    }
+
     function showEstimate(data) {
       document.title = 'Review estimate — Janela Enterprise';
       document.querySelector('.greeting').textContent = 'Please review your estimate below.';
@@ -264,11 +259,7 @@
       panel.innerHTML = `<p role="status"></p>
         <div><button value="approved">Approve</button><button value="declined">Decline</button><button value="ask">Ask a question</button></div>
         <form hidden><label>Your question<textarea required maxlength="1000"></textarea></label><button>Send question</button></form>`;
-      const frame = document.createElement('iframe');
-      frame.setAttribute('sandbox','');
-      frame.title = 'Estimate details';
-      frame.style.cssText = 'display:block;width:100%;height:100%;border:0';
-      frame.srcdoc = '<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src data:">' + data.documentHtml;
+      const frame = documentFrame(data.documentHtml, 'Estimate details');
       document.getElementById('doc-area').replaceChildren(frame);
       document.getElementById('app').style.height = '100dvh';
       const form = panel.querySelector('form');
@@ -323,34 +314,12 @@
         document.getElementById('doc-type-label').textContent = data.documentType || 'Document';
         document.getElementById('signer-name').value = data.clientName || '';
 
-        injectDocument(data.documentHtml || '');
+        document.getElementById('doc-area').replaceChildren(documentFrame(data.documentHtml || '<p>No document content.</p>', 'Document to sign'));
+        document.getElementById('app').style.height = '100dvh';
         showView('app');
         import('./view-signal.js').then(m=>m.trackView('agreement',token,'https://janelacrm.netlify.app/.netlify/functions/document-views')).catch(()=>{});
       } catch (e) {
         showError('Could not load document. Please try again.');
-      }
-    }
-
-    function injectDocument(html) {
-      var target = document.getElementById('doc-content');
-      if (!html) { target.innerHTML = '<p style="color:#94a3b8;padding:20px">No document content.</p>'; return; }
-
-      try {
-        var parser = new DOMParser();
-        var doc = parser.parseFromString(html, 'text/html');
-
-        // Remove script tags from the parsed doc
-        doc.querySelectorAll('script').forEach(function(s) { s.remove(); });
-
-        // Grab just the body inner content
-        var body = doc.body ? doc.body.innerHTML : html;
-        target.innerHTML = body;
-      } catch(e) {
-        // Fallback: strip obvious script tags and inject
-        var safe = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-        // If it's a full HTML doc, try to grab body content
-        var bodyMatch = safe.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-        target.innerHTML = bodyMatch ? bodyMatch[1] : safe;
       }
     }
 

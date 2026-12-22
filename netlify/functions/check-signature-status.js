@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { requireApiKey } from './utils/auth.js';
+import { requireOwner } from './utils/auth.js';
 
 export async function handler(event) {
   const headers = {
@@ -9,12 +9,10 @@ export async function handler(event) {
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
   };
 
-  if (event.httpMethod === 'OPTIONS') {
+  if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
-  const authErr = requireApiKey(event, headers);
+  const authErr = await requireOwner(event, headers);
   if (authErr) return authErr;
-    return { statusCode: 200, headers, body: '' };
-  }
 
   const token = event.queryStringParameters?.token;
   if (!token) {

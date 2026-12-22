@@ -1,20 +1,45 @@
 import crypto from 'crypto';
 
-// Shared-secret auth for CRM-only endpoints.
-// Fails open when CRM_API_KEY is not configured so a deploy can't break
-// messaging before the env var is set — set CRM_API_KEY in Netlify env
-// (and VITE_CRM_API_KEY in the CRM app) to activate protection.
-export function requireApiKey(event, headers) {
-  const key = process.env.CRM_API_KEY;
-  if (!key) {
-    console.warn('CRM_API_KEY not set — endpoint is unprotected');
+// Only the business owner may text, call, read messages or create documents.
+// The CRM sends the owner's Firebase sign-in with each request. Set CRM_OWNER_UID in
+// Netlify to turn the check on. Until then requests are let in, so a deploy can't stop texting.
+const PROJECT = 'janela-crm';
+const CERTS = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+let certs = { keys: {}, until: 0 };
+
+async function googleKey(id) {
+  if (Date.now() > certs.until || !certs.keys[id]) {
+    const res = await fetch(CERTS);
+    if (!res.ok) throw new Error('Could not load the sign-in keys');
+    const age = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') || '')?.[1]) || 300;
+    certs = { keys: await res.json(), until: Date.now() + age * 1000 };
+  }
+  return certs.keys[id];
+}
+
+async function signedInUser(token) {
+  try {
+    const [head, body, signature] = token.split('.');
+    const read = part => JSON.parse(Buffer.from(part, 'base64url').toString());
+    const { alg, kid } = read(head), claims = read(body);
+    if (alg !== 'RS256' || claims.aud !== PROJECT || claims.iss !== 'https://securetoken.google.com/' + PROJECT ||
+      !(claims.exp * 1000 > Date.now())) return null;
+    const key = await googleKey(kid);
+    return key && crypto.verify('RSA-SHA256', Buffer.from(head + '.' + body), key, Buffer.from(signature, 'base64url')) ? claims.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireOwner(event, headers) {
+  const owner = process.env.CRM_OWNER_UID, key = process.env.CRM_API_KEY;
+  if (!owner && !key) {
+    console.warn('CRM_OWNER_UID not set: endpoint is unprotected');
     return null;
   }
   const provided = event.headers['x-api-key'] || event.headers['X-Api-Key'] || '';
-  if (provided !== key) {
-    return { statusCode: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
-  }
-  return null;
+  if (owner ? provided && await signedInUser(provided) === owner : provided === key) return null;
+  return { statusCode: 401, headers, body: JSON.stringify({ error: 'Sign in to the CRM with the owner account.' }) };
 }
 
 // Twilio webhook signature validation (X-Twilio-Signature).

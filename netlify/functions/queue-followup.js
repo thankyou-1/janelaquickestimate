@@ -1,4 +1,4 @@
-import { requireApiKey } from './utils/auth.js';
+import { requireOwner } from './utils/auth.js';
 
 export async function handler(event) {
   const headers = {
@@ -10,7 +10,7 @@ export async function handler(event) {
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
 
-  const authErr = requireApiKey(event, headers);
+  const authErr = await requireOwner(event, headers);
   if (authErr) return authErr;
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
 

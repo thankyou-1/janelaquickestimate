@@ -53,8 +53,7 @@ export async function handler(event) {
     const signedAt = new Date().toISOString();
     const resolvedName = signerName || existing.client_name || '';
 
-    // Try full update first (all columns)
-    const { error: fullErr } = await supabase
+    const { error: saveErr } = await supabase
       .from('signature_requests')
       .update({
         status: 'signed',
@@ -64,26 +63,10 @@ export async function handler(event) {
       })
       .eq('token', token);
 
-    if (fullErr) {
-      // Some columns may not exist yet — fall back to minimal update
-      const { error: minErr } = await supabase
-        .from('signature_requests')
-        .update({ status: 'signed' })
-        .eq('token', token);
-
-      if (minErr) {
-        return { statusCode: 500, headers, body: JSON.stringify({ error: minErr.message }) };
-      }
-
-      // Return success with a note to add the missing columns
-      return {
-        statusCode: 200,
-        headers,
-        body: JSON.stringify({
-          success: true,
-          warning: 'Signed (status only). Run ALTER TABLE to store signature image. See setup instructions.',
-        }),
-      };
+    // Never mark a document signed without its signature.
+    if (saveErr) {
+      console.error('Signature not saved:', saveErr.message);
+      return { statusCode: 500, headers, body: JSON.stringify({ error: 'Your signature could not be saved. Please try again or call us.' }) };
     }
 
     return {
