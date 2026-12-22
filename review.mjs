@@ -1,4 +1,5 @@
-import {FIX,GOOD,STARTS,startWith,toggleWords} from "./review-words.mjs";
+import {FIX,GOOD,STARTS,finished,startWith,toggleWords} from "./review-words.mjs";
+import {sendReview} from "./review-send.mjs";
 const el=id=>document.getElementById(id),make=(tag,set={},...kids)=>{const n=Object.assign(document.createElement(tag),set);n.append(...kids);return n};
 const text=el("text"),SAY=["","Poor","Not great","Okay","Good","Great"];
 let rating=0;
@@ -47,24 +48,19 @@ if(/^\d{5}$/.test(link.get("zip")||"")){
 }
 const tellCRM=pin=>visit&&fetch("https://janelacrm.netlify.app/.netlify/functions/visit-feedback",{method:"POST",keepalive:true,credentials:"omit",referrerPolicy:"origin",body:JSON.stringify({action:"done",id:visit,pin})}).catch(()=>{});
 
+const hex=n=>Array.from(n,x=>x.toString(16).padStart(2,"0")).join(""),mine=hex(crypto.getRandomValues(new Uint8Array(10)));
 async function save(review){
-  const at="https://www.gstatic.com/firebasejs/10.12.5/firebase-";
-  const [{initializeApp},{getFirestore,collection,doc,setDoc,addDoc,serverTimestamp}]=await Promise.all([import(at+"app.js"),import(at+"firestore.js")]);
-  const db=getFirestore(initializeApp({authDomain:"janela-reviews.firebaseapp.com",projectId:"janela-reviews",storageBucket:"janela-reviews.firebasestorage.app",messagingSenderId:"252514685388",appId:"1:252514685388:web:ae58d7830fe847f09c0d69"}));
-  const row={...review,createdAt:serverTimestamp()};
-  if(rating<4){await addDoc(collection(db,"privateFeedback"),row);return}
-  const zip=el("zip").value.trim();
-  Object.assign(row,{avatar:""},/^\d{5}$/.test(zip)?{serviceZip:zip}:{});
-  if(!visit||!el("pin").checked){await addDoc(collection(db,"publicReviews"),row);return}
-  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pin:"+visit));
-  const pin=Array.from(new Uint8Array(hash).slice(0,10),n=>n.toString(16).padStart(2,"0")).join("");
-  await setDoc(doc(db,"publicReviews",pin),row);
+  if(rating<4)return sendReview("privateFeedback",review,mine);
+  const zip=el("zip").value.trim(),row={...review,avatar:"",...(/^\d{5}$/.test(zip)?{serviceZip:zip}:{})};
+  if(!visit||!el("pin").checked)return sendReview("publicReviews",row,mine);
+  const pin=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pin:"+visit))).slice(0,10));
+  await sendReview("publicReviews",row,pin);
   return pin;
 }
 el("review").onsubmit=async e=>{
   e.preventDefault();
-  const words=text.value.trim(),name=el("name").value.trim(),b=el("send"),label=b.textContent;
-  if(!words){el("problem").textContent="Tap a few words above, or write one line.";return text.focus()}
+  const words=finished(text.value),name=el("name").value.trim(),b=el("send"),label=b.textContent;
+  if(!words){el("problem").textContent=text.value.trim()?"Finish the sentence you started, or tap a few words above.":"Tap a few words above, or write one line.";return text.focus()}
   b.disabled=true;b.textContent="Sending";
   try{
     tellCRM(await save({name:name||"Anonymous",rating,text:words}));

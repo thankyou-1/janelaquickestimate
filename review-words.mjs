@@ -25,4 +25,10 @@ export function toggleWords(text,sentence,on){
   const before=text.slice(0,at).trimEnd(),after=text.slice(at+sentence.length).replace(/^ +/,"");
   return before&&after?before+" "+after:before||after;
 }
-export const startWith=(text,start)=>(text.trim()?text.trim()+" ":"")+start;
+// A tapped starter only counts once the customer has finished it. One left hanging comes out before anything is posted.
+const plain=s=>s.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),hanging=new RegExp(`(?:${STARTS.map(plain).join("|")})[\\s.,…]*(?=$|${[...GOOD,...FIX].map(r=>r[1]).concat(STARTS).map(plain).join("|")})`,"g");
+export const finished=text=>text.replace(hanging,"").trim();
+export function startWith(text,start){
+  const before=finished(text);
+  return (before?before+" ":"")+start;
+}

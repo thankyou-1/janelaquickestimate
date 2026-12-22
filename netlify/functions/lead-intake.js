@@ -1,4 +1,12 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+
+// Only the page that made a request gets its key back, so nobody can change another customer's request by guessing its number.
+const leadKey = id => createHmac('sha256', process.env.SUPABASE_SERVICE_KEY).update('lead:' + id).digest('base64url');
+const owns = lead => {
+  const given = Buffer.from(String(lead?.key || '')), real = Buffer.from(leadKey(lead?.id));
+  return given.length === real.length && timingSafeEqual(given, real);
+};
 
 // Sends the lead's id to the CRM, which looks it up and alerts the owner's phone.
 async function alertOwner(id) {
@@ -30,10 +38,8 @@ if (!data) {
       process.env.SUPABASE_SERVICE_KEY
     );
 
-        const { data: saved, error: dbError } = await supabase
-      .from('website_leads')
-      .insert([
-        {
+    const now = new Date().toISOString();
+    const row = {
           name: data.Name || '',
           phone: data.Phone || '',
           address: data.Address || '',
@@ -41,8 +47,7 @@ if (!data) {
           notes: data.Notes || '',
           services: data["Selected Services"] || '',
           estimate: data["Estimated Price"] || '',
-          created_at: new Date().toISOString(),
-          submitted_at: new Date().toISOString(),
+          submitted_at: now,
 
           window_cleaning_type: data["Window Cleaning Type"] || '',
           window_condition: data["Window Condition"] || '',
@@ -76,8 +81,16 @@ if (!data) {
           other_service_description: data["Other Service Description"] || '',
           base_estimate: data["Base Estimate Before Discount"] || '',
           in_person_services: data["Services Requiring In Person Quote"] || ''
-        }
-      ])
+    };
+
+    // A customer who changes their quote updates the request Kyle already has. The CRM picks the change up like a new one.
+    let changed = null;
+    if (data.Lead && owns(data.Lead)) {
+      ({ data: changed } = await supabase.from('website_leads').update({ ...row, imported_to_crm: false }).eq('id', data.Lead.id).select('id').maybeSingle());
+    }
+    const { data: saved, error: dbError } = changed ? { data: changed } : await supabase
+      .from('website_leads')
+      .insert([{ ...row, created_at: now }])
       .select('id')
       .single();
 
@@ -89,10 +102,11 @@ if (!data) {
     }
 
     // The alert and the email go out together so neither waits for the other.
-    const alerted = alertOwner(saved?.id);
+    const alerted = changed ? null : alertOwner(saved?.id);
+    const lead = { id: saved?.id, key: leadKey(saved?.id) };
 
     const emailPayload = {
-      _subject: 'New Janela Enterprise Estimate Request',
+      _subject: changed ? 'Updated Janela Enterprise Estimate Request' : 'New Janela Enterprise Estimate Request',
       _captcha: 'false',
       _template: 'table',
 
@@ -163,6 +177,7 @@ if (!data) {
         statusCode: 200,
         body: JSON.stringify({
           success: true,
+          lead,
           warning: 'Lead saved to database, but email copy failed'
         })
       };
@@ -170,7 +185,7 @@ if (!data) {
 
     return {
       statusCode: 200,
-      body: JSON.stringify({ success: true })
+      body: JSON.stringify({ success: true, lead })
     };
 
   } catch (err) {

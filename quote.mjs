@@ -3,28 +3,33 @@ import {addressHere,findPlace,searchAddresses,startsLikeHouse} from "./home/addr
 import {homeFacts,lookupHome} from "./home/lookup.mjs";
 import {measurePaving} from "./home/measure.mjs";
 import {readReviews} from "./public-reviews.mjs";
+import {leadKeeper} from "./lead.mjs";
+import {keepProgress,readProgress} from "./progress.mjs";
 
 const el=id=>document.getElementById(id),pause=ms=>new Promise(r=>setTimeout(r,ms));
 const make=(tag,set={},...kids)=>{const n=Object.assign(document.createElement(tag),set);n.append(...kids);return n};
 const STEPS=["find","home","you","price"];
 
 const fresh=()=>({place:null,home:null,facts:null,on:["windows","house"],inside:false,siding:"Vinyl",windows:undefined,stories:undefined,driveway:0});
-let state=fresh(),sent=false,step="find",run=0,stop=null;
+let state=fresh(),asked=false,step="find",run=0,stop=null;
 const quote=()=>estimate(state.facts,state);
+const tab=(()=>{try{return sessionStorage}catch{return null}})();
 
 // ---- Moving between steps. The phone's back button goes back a step instead of leaving. ----
-function show(next,{record=true}={}){
+function show(next,{record=true,jump=true}={}){
   if(record&&next!==step)history.pushState({step:next},"",location.pathname+location.search);
   step=document.body.dataset.step=next;
   for(const id of STEPS)el(id).hidden=id!==next;
-  if(next==="price")showPrice();
+  if(next==="price"){tellKyle();showPrice()}
   if(next==="home")showHome();
   if(next==="you")showYou();
+  remember();
+  if(!jump)return;
   const card=el("quote"),top=card.getBoundingClientRect().top;
   if(top<70||top>innerHeight*.4)scrollTo({top:scrollY+top-80,behavior:"instant"});
   if(next!=="find")el(next).querySelector("h2")?.focus({preventScroll:true});
 }
-history.replaceState({step:"find"},"");document.body.dataset.step="find";
+document.body.dataset.step="find";
 addEventListener("popstate",e=>{
   const to=e.state?.step;
   if(!to||to===step)return;
@@ -106,7 +111,7 @@ async function measure(home,{signal,old}){
   state.home=home;
   if(!home.house&&!home.sqft)throw Error("no roof");
   const sized=trace=>{state.facts=homeFacts(home,trace);if(state.sqft)state.facts=resize(state.facts,state.sqft)};
-  const paving=measurePaving(home,signal).catch(()=>null).then(t=>{if(!old()&&state.home){sized(t);if(!state.loading)refresh()}});
+  const paving=measurePaving(home,signal).catch(()=>null).then(t=>{if(!old()&&state.home){sized(t);state.measured=true;if(!state.loading)refresh()}});
   await Promise.race([paving,pause(2500)]);
   if(old())return;
   if(!state.facts)sized(null);
@@ -114,7 +119,7 @@ async function measure(home,{signal,old}){
   refresh();
   dispatchEvent(new CustomEvent("quote-ready",{detail:{zip:state.place?.zip||""}}));
 }
-const refresh=()=>step==="price"?showPrice():step==="home"&&showHome();
+const refresh=()=>{if(step==="price"){tellKyle();showPrice()}else if(step==="home")showHome()};
 
 function showHome(){
   const f=state.facts,ask=!f&&(!state.loading||state.slow),unsure=f&&state.home&&(state.place?.rough||state.home.rough||!state.home.sqft&&!state.home.house);
@@ -174,7 +179,7 @@ el("sizeChips").append(...Object.entries(SIZES).map(([id,[label]])=>{
   b.onclick=()=>{++run;stop?.abort();state.loading=state.slow=false;state.home=null;state.facts=sizeFacts(id);state.windows=state.sqft=undefined;showHome()};
   return b;
 }));
-el("toYou").onclick=()=>show(sent?"price":"you");
+el("toYou").onclick=()=>show(asked?"price":"you");
 
 // ---- 3. Who it's for ----
 const form=el("you"),when=()=>form.elements.when.value;
@@ -187,18 +192,30 @@ function showYou(){
 }
 form.oninput=()=>{el("youProblem").textContent="";showYou()};
 el("textInstead").onclick=()=>setTimeout(()=>show("price"),900);
+const request=()=>leadPayload({name:el("name").value,phone:el("phone").value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:quote(),choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}});
+let kyle=null;
+const keeper=kept=>leadKeeper(async body=>{
+  const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw Error();
+  return r.json().catch(()=>({}));
+},kept);
+// Once they have asked for it, Kyle always gets the quote that is on their screen, including changes made later.
+async function tellKyle(){
+  if(!asked||!state.facts||!quote().jobs.length)return;
+  el("sendProblem").textContent="";
+  const ok=await kyle.send(request());
+  if(!ok)el("sendProblem").textContent=(kyle.kept().lead?"Your latest changes":"Your details")+" didn’t reach Kyle. Tap the green button to text them instead.";
+  remember();
+  if(step==="price")showPrice();
+}
 form.noValidate=true;
 form.onsubmit=async e=>{
   e.preventDefault();
   const name=el("name"),phone=el("phone"),bad=!name.value.trim()?[name,"Add your name."]:!phoneOk(phone.value)?[phone,"Check your mobile number. It needs 10 digits."]:null;
   if(bad){el("youProblem").textContent=bad[1];return bad[0].focus()}
-  el("show").disabled=true;el("show").textContent="One moment";el("sendProblem").textContent="";
-  const q=quote(),payload=leadPayload({name:name.value,phone:phone.value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:q,choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}});
-  const saving=fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
-    .then(r=>{if(!r.ok)throw Error();sent=true;if(step==="price")showPrice()})
-    .catch(()=>{el("sendProblem").textContent="Your details didn’t reach Kyle. Tap the green button to text them instead."});
+  el("show").disabled=true;el("show").textContent="One moment";asked=true;
   // The price never waits long on the connection.
-  await Promise.race([saving,pause(2500)]);
+  await Promise.race([tellKyle(),pause(2500)]);
   el("show").disabled=false;el("show").textContent="Show my pre‑qualified quote";
   show("price");
 };
@@ -221,7 +238,7 @@ function showPrice(){
   const q=quote(),first=el("name").value.trim().split(/\s+/)[0];
   el("priceTitle").textContent=first?first+", here’s your pre‑qualified quote":"Here’s your pre‑qualified quote";
   el("total").textContent=money(q.total);
-  el("totalNote").textContent=`with your $${DISCOUNT} off`+(sent?". Kyle has it too.":"");
+  el("totalNote").textContent=`with your $${DISCOUNT} off`+(asked&&kyle.has(request())?". Kyle has it too.":"");
   const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);
   el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?state.inside?", inside and out":", outside":""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
   document.querySelector("#price .total").before(el("drawing"));el("drawing").removeAttribute("hidden");clean();
@@ -230,9 +247,11 @@ function showPrice(){
 el("save").href=URL.createObjectURL(new Blob([["BEGIN:VCARD","VERSION:3.0","FN:Kyle, Janela Enterprise","N:;Kyle;;;","ORG:Janela Enterprise","TEL;TYPE=CELL:+1"+PHONE,"URL:https://janelaquickestimate.netlify.app/","END:VCARD",""].join("\r\n")],{type:"text/vcard;charset=utf-8"}));
 
 // Coming from the QR page with details already given.
+let arriving=false;
 try{
   const d=JSON.parse(sessionStorage.getItem("exchangePrefill")||"null");sessionStorage.removeItem("exchangePrefill");
   if(d&&Date.now()-d.at<300000){
+    arriving=true;
     el("name").value=d.name||"";el("phone").value=d.phone||"";
     if(d.address){address.value=d.address;if(startsLikeHouse(d.address))searchAddresses(d.address).catch(()=>[]).then(rows=>{if(step==="find")pick(rows[0]||{label:d.address})})}
   }
@@ -258,3 +277,25 @@ async function closest(){
   quotes(recommendations(rows,zip,centers));
 }
 for(const e of ["quote-ready","review-areas"])addEventListener(e,()=>closest().catch(()=>{}));
+
+// ---- Coming back to the same quote after a reload or a look at another page ----
+function remember(){
+  const part=document.querySelector("[name=part]:checked")?.value,day=document.querySelector("[name=day]:checked")?.value;
+  keepProgress(tab,{step,state,asked,kyle:kyle.kept(),day,part,form:{name:el("name").value,phone:el("phone").value,where:el("where").value,note:el("note").value,when:when()}});
+}
+const last=arriving?null:readProgress(tab);
+kyle=keeper(last?.kyle);
+if(last){
+  state={...fresh(),...last.state,loading:false,slow:false};asked=last.asked;
+  for(const id of ["name","phone","where","note"])el(id).value=last.form[id]||"";
+  if(last.form.when)form.elements.when.value=last.form.when;
+  for(const [name,value] of [["day",last.day],["part",last.part]])for(const r of document.getElementsByName(name))if(r.value===value)r.checked=true;
+  address.value=state.place?.label||"";
+  const back=STEPS.includes(history.state?.step)?history.state.step:last.step;
+  history.replaceState({step:back},"");
+  show(back,{record:false,jump:false});
+  if(state.home&&!state.measured){const mine=++run;stop=new AbortController();measure(state.home,{signal:stop.signal,old:()=>mine!==run}).catch(()=>{})}
+  else if(state.home)dispatchEvent(new CustomEvent("quote-ready",{detail:{zip:state.place?.zip||""}}));
+}else history.replaceState({step:"find"},"");
+addEventListener("pagehide",remember);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)remember()});
