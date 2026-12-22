@@ -199,11 +199,11 @@ form.onsubmit=async e=>{
     .catch(()=>{el("sendProblem").textContent="Your details didn’t reach Kyle. Tap the green button to text them instead."});
   // The price never waits long on the connection.
   await Promise.race([saving,pause(2500)]);
-  el("show").disabled=false;el("show").textContent="Show my full price";
+  el("show").disabled=false;el("show").textContent="Show my pre‑qualified quote";
   show("price");
 };
 
-// ---- 4. The full price and a day ----
+// ---- 4. The pre-qualified quote and a day ----
 // Phones and Macs can open a text that is already written. Anything else gets it to copy.
 const phoneFirst=/Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),days=openDays();
 el("days").append(...days.map(d=>{const r=make("input",{type:"radio",name:"day",value:d.long});r.setAttribute("aria-label",d.long);r.onchange=booking;return make("label",{},r,d.short)}));
@@ -219,7 +219,7 @@ function booking(){
 function showPrice(){
   if(!state.facts)return;
   const q=quote(),first=el("name").value.trim().split(/\s+/)[0];
-  el("priceTitle").textContent=first?first+", here’s your estimate":"Here’s your estimate";
+  el("priceTitle").textContent=first?first+", here’s your pre‑qualified quote":"Here’s your pre‑qualified quote";
   el("total").textContent=money(q.total);
   el("totalNote").textContent=`with your $${DISCOUNT} off`+(sent?". Kyle has it too.":"");
   const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);

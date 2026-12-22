@@ -67,9 +67,9 @@ summary::-webkit-details-marker{display:none}summary::before{content:"+";font-si
 .count{grid-column:1/-1}.count span{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;margin-top:6px}
 .count button{border:1.5px solid #a9c4d9;border-radius:12px;background:#fff;font-size:24px;cursor:pointer}.count input{text-align:center}
 .fixes small{grid-column:1/-1}
-.buy{position:sticky;bottom:var(--badge,0px);z-index:5;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:8px -18px 4px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #c9dbe8;box-shadow:0 -8px 18px #0d3a6414}
-.buy .btn{width:auto;padding:10px 16px;font-size:17px;white-space:nowrap}@media(max-width:359px){.buy{gap:6px}.buy .btn{padding:10px 12px;font-size:15px}.mast nav{gap:12px;font-size:15px}.mast .btn.small{padding:8px 12px;font-size:15px}}
-.range{display:grid}.range strong{font-size:clamp(17px,5.4vw,24px);letter-spacing:-.03em;line-height:1.15;white-space:nowrap}.range span{font-size:13px;color:#0a7a4b;font-weight:600}
+.buy{position:sticky;bottom:var(--badge,0px);z-index:5;display:grid;gap:8px;margin:8px -18px 4px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #c9dbe8;box-shadow:0 -8px 18px #0d3a6414}
+.buy .btn{min-height:52px;padding:8px 12px}@media(max-width:359px){.step .btn{font-size:16px}.mast nav{gap:12px;font-size:15px}.mast .btn.small{padding:8px 12px;font-size:15px}}
+.range{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.range strong{font-size:clamp(20px,6vw,25px);letter-spacing:-.03em;line-height:1.15;white-space:nowrap}.range span{font-size:13px;color:#0a7a4b;font-weight:600}
 .total{display:grid;justify-items:center;padding:14px;border-radius:16px;background:#e9f6ef}
 .total strong{font-size:52px;line-height:1.05;letter-spacing:-.04em}.total span{color:#2d5a49;font-size:16px;text-align:center}
 .lines{list-style:none;margin:0;padding:0}.lines li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #dbe7f0;font-weight:600}.lines .less{color:#0a7a4b}

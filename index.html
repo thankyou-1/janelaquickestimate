@@ -117,16 +117,16 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
             <small>Sizes come from public county, Census, NOAA and Microsoft map data. Address search by Esri.</small>
           </div>
         </details>
-        <div class="buy"><div class="range" aria-live="polite"><strong id="range"></strong><span id="off"></span></div><button type="button" class="btn" id="toYou">See full price</button></div>
-        <small class="center">This is an estimate. Kyle confirms the price before any work starts.</small>
+        <div class="buy"><div class="range" aria-live="polite"><strong id="range"></strong><span id="off"></span></div><button type="button" class="btn" id="toYou">Get my pre‑qualified quote</button></div>
+        <small class="center">This range is an estimate, not a final price.</small>
       </div>
     </section>
 
     <!-- 3. Who it's for -->
     <form class="step" id="you" hidden>
       <button type="button" class="back" data-to="home">‹ Back</button>
-      <h2 tabindex="-1">Who is this estimate for?</h2>
-      <p id="youWhy">Next you’ll see the price for each job, with your $50 off.</p>
+      <h2 tabindex="-1">Who is this quote for?</h2>
+      <p id="youWhy">Next is your pre‑qualified quote: a price for each job, with your $50 off.</p>
       <label>Your name<input id="name" name="name" required autocomplete="name" maxlength="100"></label>
       <label>Mobile number<input id="phone" name="phone" type="tel" required autocomplete="tel" maxlength="35"></label>
       <label id="whereBox" hidden>Address <span class="soft">(optional)</span><input id="where" autocomplete="street-address" maxlength="200"></label>
@@ -134,23 +134,24 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
         <div class="chips three" id="when"><label><input type="radio" name="when" value="This week">This week</label><label><input type="radio" name="when" value="Next week">Next week</label><label><input type="radio" name="when" value="Just looking">Just looking</label></div></fieldset>
       <details id="noteBox"><summary>Add a note for Kyle</summary><textarea id="note" rows="2" maxlength="500" aria-label="Note for Kyle" placeholder="Gutters, screens, a gate code, anything"></textarea></details>
       <p class="problem" id="youProblem" role="alert"></p>
-      <button class="btn" id="show">Show my full price</button>
+      <button class="btn" id="show">Show my pre‑qualified quote</button>
       <a class="link" id="textInstead">Rather not type? Text it to Kyle</a>
       <small>By providing your phone number, you agree to receive service-related text messages from Janela Enterprise LLC including appointment confirmations, reminders, and follow-ups. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy-policy.html">Privacy</a></small>
     </form>
 
-    <!-- 4. The full price and a day -->
+    <!-- 4. The pre-qualified quote and a day -->
     <section class="step" id="price" hidden>
       <button type="button" class="back" data-to="home">‹ Change something</button>
-      <h2 id="priceTitle" tabindex="-1">Your estimate</h2>
+      <h2 id="priceTitle" tabindex="-1">Your pre‑qualified quote</h2>
       <p class="problem" id="sendProblem" role="alert"></p>
       <div class="total"><strong id="total"></strong><span id="totalNote"></span></div>
+      <p class="note"><strong>This is not the final price.</strong> Kyle may need to adjust it for the scope of the work or anything that turns up around the house. You’ll agree on the price before work starts.</p>
       <ul class="lines" id="lines"></ul>
       <fieldset id="dayBox"><legend>Pick a day that works for you</legend>
         <div class="days" id="days"></div>
         <div class="chips two" id="part"><label><input type="radio" name="part" value="morning" checked>Morning</label><label><input type="radio" name="part" value="afternoon">Afternoon</label></div></fieldset>
       <a class="btn go" id="book"></a>
-      <small class="center">Your text is already written. Kyle replies to confirm the day and the price. You pay when the job is done.</small>
+      <small class="center">Your text is already written. Kyle replies to confirm the day and go over the price. You pay when the job is done.</small>
       <div class="or"><a class="link" href="tel:2295072689">Call 229-507-2689</a><a class="link" id="save" download="Kyle-Janela.vcf">Save Kyle’s number</a></div>
     </section>
   </div>
@@ -176,7 +177,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
 
 <section class="faq"><div class="wide narrow">
   <h2>Good to know</h2>
-  <details><summary>Is this the final price?</summary><p>It’s a ballpark based on the size of your home. Kyle checks the real size, condition and access, and tells you about any difference before starting work.</p></details>
+  <details><summary>Is this the final price?</summary><p>No. It’s a pre‑qualified quote based on the size of your home. Kyle checks the real size, condition and access, and may need to adjust the price for the scope of the work. You’ll know before work starts.</p></details>
   <details><summary>Do I need to be home?</summary><p>Not necessarily. As long as we can get to the areas being cleaned and reach you if something comes up, most jobs can be done while you’re away.</p></details>
   <details><summary>How long does it take?</summary><p>Most jobs take 1 to 3 hours, depending on the size of your home and what you’re having cleaned.</p></details>
   <details><summary>Is it safe for my plants and pets?</summary><p>Yes. We use soft wash solutions that are safe for landscaping, pets and surrounding surfaces. We rinse plants before and after and keep runoff to a minimum.</p></details>
