@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {estimate,sizeFacts,textToKyle,leadPayload,openDays,phoneOk,milesAway,resize,sizeOf,SIZES} from "../estimate.mjs";
+import {estimate,sizeFacts,textToKyle,leadPayload,openDays,phoneOk,milesAway,sizeOf,SIZES} from "../estimate.mjs";
+import {homeFacts} from "../home/lookup.mjs";
 
 const home={sqft:2000,stories:1,windows:20,footprint:2600,driveway:600,patio:0,walks:0,offer:{}};
 const only=(...on)=>({on});
@@ -29,7 +30,7 @@ test("inside windows, siding, stories and a corrected window count change the pr
   assert.deepEqual(p({inside:true}),[222,300]);
   assert.deepEqual(p({windows:30}),[180,300]);
   assert.deepEqual(p({siding:"Stucco"}),[120,440]);
-  assert.deepEqual(p({stories:2}),[120,375]);
+  assert.deepEqual(p({stories:2}),[170,375],"ten of the twenty windows are upstairs");
 });
 test("a job with no size on the map is not offered, and a usual driveway is marked as a guess",()=>{
   const e=estimate({...home,driveway:0,offer:{driveway:700}},only("driveway"));
@@ -79,9 +80,11 @@ test("the customer can correct the driveway without knowing its size",()=>{
   const e=estimate({...home,driveway:6300},{on:["driveway"],driveway:600});
   assert.deepEqual([e.jobs[0].size,e.jobs[0].price,e.jobs[0].guess],[600,84,false]);
 });
-test("a corrected home size carries through to the windows and roof",()=>{
-  const f=resize({...home,sqft:2000,footprint:2600},3000);
-  assert.deepEqual([f.sqft,f.windows,f.footprint,f.driveway],[3000,27,3900,600]);
+test("a corrected home size carries through to the windows, and to the roof only when the roof was a guess",()=>{
+  const f=sizeFacts("medium",3000);
+  assert.deepEqual([f.sqft,f.windows,f.footprint],[3000,27,3900]);
+  const m=homeFacts({sqft:3000,lot:null,house:{area:2600,length:200}});
+  assert.deepEqual([m.sqft,m.windows,m.footprint],[3000,27,2600]);
   assert.deepEqual([1200,2000,3000,4200].map(sizeOf),Object.keys(SIZES));
 });
 test("no photo of a customer's home is ever loaded",async()=>{

@@ -1,4 +1,4 @@
-import {DISCOUNT,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,resize,sizeFacts,sizeOf,textLink,textToKyle} from "./estimate.mjs";
+import {DISCOUNT,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,sizeFacts,sizeOf,textLink,textToKyle,withStories} from "./estimate.mjs";
 import {addressHere,findPlace,searchAddresses,startsLikeHouse} from "./home/address.mjs";
 import {homeFacts,lookupHome} from "./home/lookup.mjs";
 import {measurePaving} from "./home/measure.mjs";
@@ -13,6 +13,11 @@ const STEPS=["find","home","you","price"];
 const fresh=()=>({place:null,home:null,facts:null,on:["windows","house"],inside:false,siding:"Vinyl",windows:undefined,stories:undefined,driveway:0});
 let state=fresh(),asked=false,step="find",run=0,stop=null;
 const quote=()=>estimate(state.facts,state);
+// What the maps say, then anything the customer corrected.
+function workOut(){
+  const {home,sqft,stories,size,trace}=state;
+  state.facts=home?homeFacts({...home,sqft:sqft||home.sqft},trace,stories):withStories(sizeFacts(size,sqft),stories);
+}
 const tab=(()=>{try{return sessionStorage}catch{return null}})();
 
 // ---- Moving between steps. The phone's back button goes back a step instead of leaving. ----
@@ -110,11 +115,10 @@ async function openHome(row){
 async function measure(home,{signal,old}){
   state.home=home;
   if(!home.house&&!home.sqft)throw Error("no roof");
-  const sized=trace=>{state.facts=homeFacts(home,trace);if(state.sqft)state.facts=resize(state.facts,state.sqft)};
-  const paving=measurePaving(home,signal).catch(()=>null).then(t=>{if(!old()&&state.home){sized(t);state.measured=true;if(!state.loading)refresh()}});
+  const paving=measurePaving(home,signal).catch(()=>null).then(t=>{if(!old()&&state.home){state.trace=t&&{by:t.by,sizes:t.sizes,offer:t.offer,from:t.from};workOut();state.measured=true;if(!state.loading)refresh()}});
   await Promise.race([paving,pause(2500)]);
   if(old())return;
-  if(!state.facts)sized(null);
+  if(!state.facts)workOut();
   state.loading=false;state.slow=false;
   refresh();
   dispatchEvent(new CustomEvent("quote-ready",{detail:{zip:state.place?.zip||""}}));
@@ -143,6 +147,11 @@ function showHome(){
     if(j.id!=="windows"||!j.on)return [row];
     return [row,make("div",{className:"sides"},...[["Outside only",false],["Inside too",true]].map(([t,v])=>{const r=make("input",{type:"radio",name:"sides",checked:state.inside===v});r.onchange=()=>{state.inside=v;totals()};return make("label",{},r,t)}))];
   }));
+  // Only asked when the maps can't tell, and it stays put once answered.
+  state.asks||=f.guessed.includes("stories");
+  el("tall").hidden=!state.asks||!state.on.some(id=>id==="windows"||id==="house");
+  for(const [i,b] of [...el("tallChips").children].entries())b.setAttribute("aria-pressed",String(state.stories===i+1));
+  el("used").textContent=`Sizes we used: ${f.sqft.toLocaleString("en-US")} sq ft`+(state.stories||!state.asks?`, ${f.stories} ${f.stories===1?"story":"stories"}`:"");
   el("sqft").value=f.sqft;el("windowCount").value=state.windows??f.windows;el("stories").value=state.stories||f.stories;el("siding").value=state.siding;
   el("drive").value=state.driveway;el("driveBox").hidden=!state.on.includes("driveway");el("drive").options[0].text=f.driveway?"As measured":"Typical size";
   totals();clean();
@@ -170,13 +179,15 @@ function flip(id,on=!state.on.includes(id)){
 const setWindows=n=>{state.windows=Math.min(300,Math.max(1,Math.round(n)||1));el("windowCount").value=state.windows;showHome()};
 el("less").onclick=()=>setWindows(+el("windowCount").value-1);el("more").onclick=()=>setWindows(+el("windowCount").value+1);
 el("windowCount").onchange=e=>setWindows(+e.target.value);
-el("stories").onchange=e=>{state.stories=+e.target.value;totals()};
+const setStories=n=>{state.stories=n;workOut();showHome()};
+el("stories").onchange=e=>setStories(+e.target.value);
+el("tallChips").append(...["1","2","3 or more"].map((t,i)=>{const b=make("button",{type:"button",textContent:t});b.onclick=()=>setStories(i+1);return b}));
 el("siding").append(...SIDINGS.map(s=>new Option(s,s)));el("siding").onchange=e=>{state.siding=e.target.value;totals()};
-el("sqft").onchange=e=>{const n=Math.min(20000,Math.max(300,Math.round(+e.target.value)||state.facts.sqft));state.sqft=n;state.facts=resize(state.facts,n);state.windows=undefined;showHome()};
+el("sqft").onchange=e=>{const n=Math.min(20000,Math.max(300,Math.round(+e.target.value)||state.facts.sqft));state.sqft=n;state.windows=undefined;workOut();showHome()};
 el("drive").onchange=e=>{state.driveway=+e.target.value;showHome()};
 el("sizeChips").append(...Object.entries(SIZES).map(([id,[label]])=>{
   const b=make("button",{type:"button",textContent:label});
-  b.onclick=()=>{++run;stop?.abort();state.loading=state.slow=false;state.home=null;state.facts=sizeFacts(id);state.windows=state.sqft=undefined;showHome()};
+  b.onclick=()=>{++run;stop?.abort();state.loading=state.slow=false;state.home=state.trace=null;state.size=id;state.windows=state.sqft=undefined;workOut();showHome()};
   return b;
 }));
 el("toYou").onclick=()=>show(asked?"price":"you");
@@ -240,7 +251,7 @@ function showPrice(){
   el("total").textContent=money(q.total);
   el("totalNote").textContent=`with your $${DISCOUNT} off`+(asked&&kyle.has(request())?". Kyle has it too.":"");
   const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);
-  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?state.inside?", inside and out":", outside":""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
+  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?(state.inside?", inside and out":", outside")+(j.upstairs?`, ${j.upstairs} upstairs`:""):j.id==="house"&&state.facts.stories>1?`, ${state.facts.stories} stories`:""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
   document.querySelector("#price .total").before(el("drawing"));el("drawing").removeAttribute("hidden");clean();
   booking();
 }

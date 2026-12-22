@@ -26,6 +26,21 @@ export function ringSize(ring){
   return {area:area(p),length:length(p)};
 }
 
+// The record that sits on this house, or right beside it when the two maps are a little apart.
+export function recordFor(homes,house){
+  if(!house)return null;
+  const at=house.center,ring=feet(house.ring,at),spots=homes.map(h=>{const p=feet([[h.lng,h.lat]],at)[0];return {h,on:inside(p,ring),far:Math.hypot(...p)}});
+  const on=spots.filter(s=>s.on).sort((a,b)=>b.h.sqft-a.h.sqft)[0],near=spots.filter(s=>s.far<30).sort((a,b)=>a.far-b.far)[0];
+  return (on||near)?.h||null;
+}
+// How many stories, from the living space on file against the size of the roof. Checked by eye against 35 local homes:
+// far under the roof size was one story, and past it there has to be an upstairs. Close to it went both ways, so that is never called sure.
+// There a large home leans to two, because its roof also covers a garage and porches. A small one often has neither.
+export function readStories({footprint,filed}){
+  const floors=filed&&footprint?filed/footprint:0;
+  return {stories:floors>2.1?3:floors>1.15||floors>.85&&filed>=2400?2:1,sure:floors>0&&floors<.85};
+}
+
 // Ask the county for house size and year only. Never owner names, values or notes.
 export async function lookupHome({lat,lng,front,rough},request=(...a)=>fetch(...a)){
   const read=async(url,query)=>{
@@ -36,7 +51,7 @@ export async function lookupHome({lat,lng,front,rough},request=(...a)=>fetch(...
   // A map that is down is not a home without a record, so try twice and say so.
   let down=false;
   const ask=(url,query)=>read(url,query).catch(()=>read(url,query)).catch(()=>{down=true;return []});
-  const d=.0008;
+  const d=.0008,records=request("/.netlify/functions/home-record?"+new URLSearchParams({lat:lat.toFixed(5),lng:lng.toFixed(5)}),{signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():{}).then(r=>r.homes||[]).catch(()=>[]);
   const [parcel,buildings]=await Promise.all([
     ask(county,{geometry:lng+","+lat,geometryType:"esriGeometryPoint",outFields:"HEATEDAREA,YR_BUILT"}),
     ask(outlines,{geometry:[lng-d,lat-d,lng+d,lat+d].join(","),geometryType:"esriGeometryEnvelope",outFields:"OBJECTID"})
@@ -49,17 +64,22 @@ export async function lookupHome({lat,lng,front,rough},request=(...a)=>fetch(...
   const near=all.filter(b=>b.away<150).sort((a,b)=>a.away-b.away);
   const mine=all.filter(b=>b.onLot).sort((a,b)=>b.area-a.area)[0]||near.find(b=>b.area>=600)||near[0]||null;
   const unsure=rough||!lot&&mine?.away>45; // Feet. Past this it is often the neighbor's house.
-  return {lat,lng,sqft:Number(parcel[0]?.attributes?.HEATEDAREA)||0,built:Number(parcel[0]?.attributes?.YR_BUILT)||0,lot,house:mine,buildings:all,down,...(front?{front}:{}),...(unsure?{rough:true}:{})};
+  return {lat,lng,sqft:Number(parcel[0]?.attributes?.HEATEDAREA)||0,built:Number(parcel[0]?.attributes?.YR_BUILT)||0,lot,house:mine,record:recordFor(await records,mine),buildings:all,down,...(front?{front}:{}),...(unsure?{rough:true}:{})};
 }
 
-export function homeFacts(home,trace){
-  const footprint=Math.round(home.house?.area||0),guessed=["stories","windows"];
-  const stories=footprint&&home.sqft/footprint>.85?2:1;
-  // Outlines include garages and porches, so about three quarters is living space.
-  const sqft=home.sqft||Math.round(footprint*.75);
-  if(!home.sqft)guessed.push("sqft");
+// `told` is the number of stories was picked.
+export function homeFacts(home,trace,told=0){
+  const footprint=Math.round(home.house?.area||0),guessed=["windows"],filed=home.sqft||home.record?.sqft||0;
+  const read=readStories({footprint,filed}),stories=told||read.stories;
+  if(!told&&!read.sure)guessed.push("stories");
+  // Outlines include garages and porches, so about three quarters of each floor is living space.
+  // A size nobody has on file follows the number of stories is picked.
+  const sqft=filed||Math.round(footprint*.75*stories);
+  if(!filed)guessed.push("sqft");
+  // Two records far apart on the size are worth a look.
+  const other=home.sqft&&home.record&&Math.abs(home.record.sqft-home.sqft)>home.sqft*.25?home.record.sqft:0;
   if(!footprint)guessed.push("footprint");
-  return {sqft,built:home.built,stories,windows:Math.round(sqft/110),footprint:footprint||sqft,gutters:Math.round(home.house?.length||0),
+  return {sqft,other,built:home.built,stories,windows:Math.round(sqft/110),footprint:footprint||sqft,gutters:Math.round(home.house?.length||0),
     driveway:0,walks:0,patio:0,fence:0,shed:0,...trace?.sizes,offer:trace?.offer||{},from:trace?.from||{},guessed:trace?.by==="guess"?[...guessed,"driveway"]:guessed};
 }
 
