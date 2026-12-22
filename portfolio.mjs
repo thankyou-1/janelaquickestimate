@@ -67,8 +67,8 @@ function filter(){
 }
 zip.onchange=()=>{requested=zip.value;render()};
 kind.onchange=render;
-window.addEventListener("quote-ready",()=>{
-  requested=el("quoteZip")?.value.trim()||el("customerAddress")?.value.match(/\b\d{5}\b(?=(-\d{4})?\s*$)/)?.[0]||"";
+window.addEventListener("quote-ready",e=>{
+  requested=e.detail?.zip||"";
   kind.value="";filter();
 });
 async function refresh(){
@@ -85,13 +85,22 @@ async function refresh(){
     window.dispatchEvent(new Event("review-areas"));
     photos=data.photos||[];last=JSON.stringify([rows,photos]);
     el("workIntro").textContent=data.bio||"";
-    el("workLink").hidden=el("workDetails").hidden=!rows.length;
+    el("workDetails").hidden=!rows.length;
     filter();
   }catch{
     last=undefined;rows=[];photos=[];el("workIntro").textContent="";
-    el("workLink").hidden=el("workDetails").hidden=true;filter();
+    el("workDetails").hidden=true;filter();
   }finally{loading=false}
 }
-refresh();
-document.addEventListener("visibilitychange",refresh);
-setInterval(refresh,120000);
+// The map is heavy, so it loads only when someone scrolls near it.
+let started=false;
+async function start(){
+  if(started)return;
+  started=true;
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/leaflet.css";document.head.append(css);
+  await new Promise(done=>{const js=document.createElement("script");js.src="/leaflet.js";js.onload=js.onerror=done;document.head.append(js)});
+  refresh();
+  document.addEventListener("visibilitychange",refresh);
+  setInterval(refresh,120000);
+}
+new IntersectionObserver(([seen])=>{if(seen.isIntersecting)start()},{rootMargin:"0px"}).observe(el("work"));

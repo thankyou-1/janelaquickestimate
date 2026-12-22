@@ -88,7 +88,8 @@ if (!data) {
       };
     }
 
-    await alertOwner(saved?.id);
+    // The alert and the email go out together so neither waits for the other.
+    const alerted = alertOwner(saved?.id);
 
     const emailPayload = {
       _subject: 'New Janela Enterprise Estimate Request',
@@ -139,7 +140,7 @@ if (!data) {
       'Other Service Description': data["Other Service Description"] || ''
     };
 
-    const emailResponse = await fetch(
+    const emailed = fetch(
       'https://formsubmit.co/ajax/janelaenterpriseservices@gmail.com',
       {
         method: 'POST',
@@ -147,14 +148,16 @@ if (!data) {
           'Content-Type': 'application/json',
           Accept: 'application/json'
         },
-        body: JSON.stringify(emailPayload)
+        body: JSON.stringify(emailPayload),
+        signal: AbortSignal.timeout(6000)
       }
-    );
+    ).then(async res => res.ok ? '' : (await res.text()) || 'no reason given').catch(err => err.message);
 
-            if (!emailResponse.ok) {
-      const emailText = await emailResponse.text();
+    // The lead is already saved, so a failed email never tells the customer it was lost.
+    const [emailProblem] = await Promise.all([emailed, alerted]);
 
-      console.error('FormSubmit email failed:', emailText);
+    if (emailProblem) {
+      console.error('FormSubmit email failed:', emailProblem);
 
       return {
         statusCode: 200,
