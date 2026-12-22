@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="origin">
+<title>Leave a review | Janela Enterprise</title>
+<meta name="description" content="Tell us how your cleaning went. Tap a few words or write your own.">
+<meta property="og:title" content="How did your cleaning go?">
+<meta property="og:description" content="Tap a few words or write your own. It takes less than a minute.">
+<meta property="og:image" content="https://janelaquickestimate.netlify.app/share.jpg">
+<link rel="icon" href="/logo.webp">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="mast"><div class="wide"><a class="logo" href="/"><img src="/logo.webp" width="420" height="280" alt="Janela Enterprise home"></a></div></header>
+<main class="hero"><div class="wide rate">
+<div class="card">
+  <form class="step" id="review" novalidate>
+    <h1 id="ask">How did your cleaning go?</h1>
+    <fieldset class="stars" id="stars"><legend class="hush">Your rating</legend></fieldset>
+    <div class="step" id="words" hidden>
+      <fieldset><legend id="tapTitle"></legend><div class="taps" id="taps"></div></fieldset>
+      <label><span id="textTitle">Your review</span><textarea id="text" rows="4" maxlength="1500" placeholder="Tap above, or write your own"></textarea></label>
+      <fieldset id="startBox"><legend>Or finish a sentence</legend><div class="taps" id="starts"></div></fieldset>
+      <label>Your name<input id="name" autocomplete="name" maxlength="100" placeholder="First name is fine"></label>
+      <div id="publicOnly">
+        <label>ZIP code <span class="soft">(optional, shown to neighbors as a rough distance)</span><input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
+        <label class="tick" id="pinBox" hidden><input type="checkbox" id="pin">Show my review on the map of past jobs. The pin is approximate and never shows my street address.</label>
+      </div>
+      <p class="problem" id="problem" role="alert"></p>
+      <button class="btn" id="send"></button>
+      <small class="center" id="where"></small>
+    </div>
+  </form>
+  <section class="step" id="done" hidden>
+    <h1 id="thanks" tabindex="-1"></h1>
+    <p id="next"></p>
+    <button type="button" class="btn" id="share">Send a neighbor the price page</button>
+    <a class="link" href="/">Back to Janela</a>
+  </section>
+</div>
+</div></main>
+<script type="module" src="/review.mjs"></script>
+</body>
+</html>

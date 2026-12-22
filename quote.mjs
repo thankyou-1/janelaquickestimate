@@ -1,0 +1,260 @@
+import {DISCOUNT,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,resize,sizeFacts,sizeOf,textLink,textToKyle} from "./estimate.mjs";
+import {addressHere,findPlace,searchAddresses,startsLikeHouse} from "./home/address.mjs";
+import {homeFacts,lookupHome} from "./home/lookup.mjs";
+import {measurePaving} from "./home/measure.mjs";
+import {readReviews} from "./public-reviews.mjs";
+
+const el=id=>document.getElementById(id),pause=ms=>new Promise(r=>setTimeout(r,ms));
+const make=(tag,set={},...kids)=>{const n=Object.assign(document.createElement(tag),set);n.append(...kids);return n};
+const STEPS=["find","home","you","price"];
+
+const fresh=()=>({place:null,home:null,facts:null,on:["windows","house"],inside:false,siding:"Vinyl",windows:undefined,stories:undefined,driveway:0});
+let state=fresh(),sent=false,step="find",run=0,stop=null;
+const quote=()=>estimate(state.facts,state);
+
+// ---- Moving between steps. The phone's back button goes back a step instead of leaving. ----
+function show(next,{record=true}={}){
+  if(record&&next!==step)history.pushState({step:next},"",location.pathname+location.search);
+  step=document.body.dataset.step=next;
+  for(const id of STEPS)el(id).hidden=id!==next;
+  if(next==="price")showPrice();
+  if(next==="home")showHome();
+  if(next==="you")showYou();
+  const card=el("quote"),top=card.getBoundingClientRect().top;
+  if(top<70||top>innerHeight*.4)scrollTo({top:scrollY+top-80,behavior:"instant"});
+  if(next!=="find")el(next).querySelector("h2")?.focus({preventScroll:true});
+}
+history.replaceState({step:"find"},"");document.body.dataset.step="find";
+addEventListener("popstate",e=>{
+  const to=e.state?.step;
+  if(!to||to===step)return;
+  show(to!=="find"&&!state.facts?"find":to,{record:false});
+});
+for(const b of document.querySelectorAll("[data-to]"))b.onclick=()=>show(b.dataset.to);
+
+// ---- 1. Address ----
+const address=el("address"),choices=el("choices");
+let options=[],at=-1,asking=null,timer;
+function listOptions(rows){
+  options=rows;at=-1;
+  choices.replaceChildren(...rows.map((r,i)=>{
+    const li=make("li",{id:"choice"+i},r.street,make("span",{textContent:[r.city,r.state,r.zip].filter(Boolean).join(", ").replace(/, (\d{5})$/," $1")}));
+    li.setAttribute("role","option");li.setAttribute("aria-selected","false");
+    li.onclick=()=>pick(r);
+    return li;
+  }));
+  choices.hidden=!rows.length;address.setAttribute("aria-expanded",String(!!rows.length));address.removeAttribute("aria-activedescendant");
+}
+address.oninput=()=>{
+  el("findProblem").textContent="";clearTimeout(timer);asking?.abort();
+  if(!startsLikeHouse(address.value))return listOptions([]);
+  timer=setTimeout(async()=>{
+    const mine=asking=new AbortController();
+    const rows=await searchAddresses(address.value,{signal:mine.signal}).catch(()=>[]);
+    if(!mine.signal.aborted&&step==="find")listOptions(rows);
+  },110);
+};
+address.onkeydown=e=>{
+  if(e.key==="Escape")return listOptions([]);
+  if(!options.length||!/^Arrow(Up|Down)$/.test(e.key))return;
+  e.preventDefault();at=(at+(e.key==="ArrowDown"?1:-1)+options.length)%options.length;
+  [...choices.children].forEach((li,i)=>li.setAttribute("aria-selected",String(i===at)));address.setAttribute("aria-activedescendant","choice"+at);
+};
+address.onblur=()=>setTimeout(()=>{if(document.activeElement!==address)choices.hidden=true},200);
+address.onfocus=()=>{if(options.length)choices.hidden=false};
+function pick(row){address.value=row.label;listOptions([]);address.blur();openHome(row)}
+el("find").onsubmit=async e=>{
+  e.preventDefault();clearTimeout(timer);
+  const text=address.value.trim();
+  if(at>=0)return pick(options[at]);
+  if(!startsLikeHouse(text)){el("findProblem").textContent="Start with your house number and street.";return address.focus()}
+  const rows=options.length?options:await searchAddresses(text).catch(()=>[]);
+  pick(rows[0]||{label:text});
+};
+el("here").onclick=()=>{
+  const b=el("here"),label=b.textContent,done=problem=>{b.disabled=false;b.textContent=label;el("findProblem").textContent=problem};
+  if(!navigator.geolocation)return done("Your phone didn’t share a location. Type your address instead.");
+  b.disabled=true;b.textContent="Finding you";
+  navigator.geolocation.getCurrentPosition(async({coords})=>{
+    const row=await addressHere({lat:coords.latitude,lng:coords.longitude}).catch(()=>null);
+    if(!row||!startsLikeHouse(row.label))return done("I couldn’t tell which house is yours. Type your address instead.");
+    done("");pick(row);
+  },()=>done("Your phone didn’t share a location. Type your address instead."),{enableHighAccuracy:true,timeout:9000,maximumAge:60000});
+};
+el("noAddress").onclick=()=>{++run;stop?.abort();state=fresh();show("home")};
+
+// ---- 2. The home and its price range ----
+async function openHome(row){
+  const mine=++run;stop?.abort();stop=new AbortController();
+  const {signal}=stop,old=()=>mine!==run;
+  state={...fresh(),on:state.on,inside:state.inside,loading:true,title:row.street||row.label};
+  show("home");
+  // A slow map never leaves someone stuck. They can pick a size and carry on.
+  const slow=setTimeout(()=>{if(!old()&&!state.facts){state.slow=true;showHome()}},5000);
+  try{
+    const place=await findPlace(row,{signal});
+    if(old())return;
+    if(!place)throw Error("unknown");
+    state.place=place;state.title=place.street;
+    const home=await lookupHome(place);
+    if(old())return;
+    await measure(home,{signal,old});
+  }catch{if(!old()&&!state.facts){state.loading=false;state.place??={...row,label:row.label};state.lost=true;showHome()}}
+  finally{clearTimeout(slow)}
+}
+async function measure(home,{signal,old}){
+  state.home=home;
+  if(!home.house&&!home.sqft)throw Error("no roof");
+  const sized=trace=>{state.facts=homeFacts(home,trace);if(state.sqft)state.facts=resize(state.facts,state.sqft)};
+  const paving=measurePaving(home,signal).catch(()=>null).then(t=>{if(!old()&&state.home){sized(t);if(!state.loading)refresh()}});
+  await Promise.race([paving,pause(2500)]);
+  if(old())return;
+  if(!state.facts)sized(null);
+  state.loading=false;state.slow=false;
+  refresh();
+  dispatchEvent(new CustomEvent("quote-ready",{detail:{zip:state.place?.zip||""}}));
+}
+const refresh=()=>step==="price"?showPrice():step==="home"&&showHome();
+
+function showHome(){
+  const f=state.facts,ask=!f&&(!state.loading||state.slow),unsure=f&&state.home&&(state.place?.rough||state.home.rough||!state.home.sqft&&!state.home.house);
+  el("homeTitle").textContent=f||state.loading?state.title||"Your home":state.lost?"How big is this one?":"Your home";
+  el("wait").hidden=!!f||!state.loading;
+  el("sizes").hidden=!(ask||f&&!state.home||unsure);
+  if(f)for(const [i,id] of Object.keys(SIZES).entries())el("sizeChips").children[i].setAttribute("aria-pressed",String(id===sizeOf(f.sqft)));
+  el("priced").hidden=!f;
+  const far=state.place?.lat&&milesAway(state.place)>40;
+  const note=!f&&state.lost?"I couldn’t look up the size. Pick the closest and you’ll still get a price.":!f&&state.slow?"The lookup is slow today. Pick a size to keep going.":
+    unsure?"I’m not certain I matched the right house. Tap the size that’s closest to yours.":far?"You’re a little outside our usual area. Send it anyway and Kyle will tell you if we can make the trip.":"";
+  el("homeNote").textContent=note;el("homeNote").hidden=!note;
+  el("drawing").toggleAttribute("hidden",!f);
+  if(!f)return;
+  el("homeTitle").before(el("drawing"));
+  const q=quote();
+  el("jobs").replaceChildren(...q.offered.flatMap(j=>{
+    const box=make("input",{type:"checkbox",checked:j.on});
+    box.onchange=()=>flip(j.id,box.checked);
+    const row=make("label",{className:"job"},box,make("span",{textContent:j.name}),make("small",{textContent:j.id==="windows"?(j.guess?"about ":"")+j.size:j.guess&&j.id==="driveway"?"typical size":""}));
+    if(j.id!=="windows"||!j.on)return [row];
+    return [row,make("div",{className:"sides"},...[["Outside only",false],["Inside too",true]].map(([t,v])=>{const r=make("input",{type:"radio",name:"sides",checked:state.inside===v});r.onchange=()=>{state.inside=v;totals()};return make("label",{},r,t)}))];
+  }));
+  el("sqft").value=f.sqft;el("windowCount").value=state.windows??f.windows;el("stories").value=state.stories||f.stories;el("siding").value=state.siding;
+  el("drive").value=state.driveway;el("driveBox").hidden=!state.on.includes("driveway");el("drive").options[0].text=f.driveway?"As measured":"Typical size";
+  totals();clean();
+}
+// The drawing goes from dull to clean as jobs are picked. Parts this home doesn't have stay clean.
+function clean(){
+  const offered=quote().offered.map(j=>j.id);
+  for(const n of el("drawing").querySelectorAll("[data-part]")){
+    const id=n.dataset.part,on=state.on.includes(id);
+    n.classList.toggle("on",n.classList.contains("shine")?on&&offered.includes(id):on||!offered.includes(id));
+  }
+}
+function totals(){
+  const q=quote();
+  el("range").textContent=q.jobs.length?rangeText(q):"Pick at least one";
+  el("off").textContent=q.jobs.length?`then $${DISCOUNT} off`:"";
+  el("toYou").disabled=!q.jobs.length;
+}
+function flip(id,on=!state.on.includes(id)){
+  state.on=on?JOBS.map(j=>j.id).filter(k=>k===id||state.on.includes(k)):state.on.filter(k=>k!==id);
+  const focus=document.activeElement?.closest?.(".job"),n=focus?[...el("jobs").querySelectorAll(".job")].indexOf(focus):-1;
+  showHome();
+  if(n>=0)el("jobs").querySelectorAll(".job input")[n]?.focus({preventScroll:true});
+}
+const setWindows=n=>{state.windows=Math.min(300,Math.max(1,Math.round(n)||1));el("windowCount").value=state.windows;showHome()};
+el("less").onclick=()=>setWindows(+el("windowCount").value-1);el("more").onclick=()=>setWindows(+el("windowCount").value+1);
+el("windowCount").onchange=e=>setWindows(+e.target.value);
+el("stories").onchange=e=>{state.stories=+e.target.value;totals()};
+el("siding").append(...SIDINGS.map(s=>new Option(s,s)));el("siding").onchange=e=>{state.siding=e.target.value;totals()};
+el("sqft").onchange=e=>{const n=Math.min(20000,Math.max(300,Math.round(+e.target.value)||state.facts.sqft));state.sqft=n;state.facts=resize(state.facts,n);state.windows=undefined;showHome()};
+el("drive").onchange=e=>{state.driveway=+e.target.value;showHome()};
+el("sizeChips").append(...Object.entries(SIZES).map(([id,[label]])=>{
+  const b=make("button",{type:"button",textContent:label});
+  b.onclick=()=>{++run;stop?.abort();state.loading=state.slow=false;state.home=null;state.facts=sizeFacts(id);state.windows=state.sqft=undefined;showHome()};
+  return b;
+}));
+el("toYou").onclick=()=>show(sent?"price":"you");
+
+// ---- 3. Who it's for ----
+const form=el("you"),when=()=>form.elements.when.value;
+const work=()=>({jobs:quote().jobs,address:state.place?[state.place.street,state.place.city].filter(Boolean).join(", ")||state.place.label:el("where").value.trim(),name:el("name").value});
+function showYou(){
+  el("whereBox").hidden=!!state.place;
+  const {low,high}=quote();
+  el("textInstead").hidden=!phoneFirst;
+  el("textInstead").href=textLink(textToKyle({...work(),low,high}));
+}
+form.oninput=()=>{el("youProblem").textContent="";showYou()};
+el("textInstead").onclick=()=>setTimeout(()=>show("price"),900);
+form.noValidate=true;
+form.onsubmit=async e=>{
+  e.preventDefault();
+  const name=el("name"),phone=el("phone"),bad=!name.value.trim()?[name,"Add your name."]:!phoneOk(phone.value)?[phone,"Check your mobile number. It needs 10 digits."]:null;
+  if(bad){el("youProblem").textContent=bad[1];return bad[0].focus()}
+  el("show").disabled=true;el("show").textContent="One moment";el("sendProblem").textContent="";
+  const q=quote(),payload=leadPayload({name:name.value,phone:phone.value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:q,choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}});
+  const saving=fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+    .then(r=>{if(!r.ok)throw Error();sent=true;if(step==="price")showPrice()})
+    .catch(()=>{el("sendProblem").textContent="Your details didn’t reach Kyle. Tap the green button to text them instead."});
+  // The price never waits long on the connection.
+  await Promise.race([saving,pause(2500)]);
+  el("show").disabled=false;el("show").textContent="Show my pre‑qualified quote";
+  show("price");
+};
+
+// ---- 4. The pre-qualified quote and a day ----
+// Phones and Macs can open a text that is already written. Anything else gets it to copy.
+const phoneFirst=/Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),days=openDays();
+el("days").append(...days.map(d=>{const r=make("input",{type:"radio",name:"day",value:d.long});r.setAttribute("aria-label",d.long);r.onchange=booking;return make("label",{},r,d.short)}));
+for(const r of el("part").querySelectorAll("input"))r.onchange=booking;
+function booking(){
+  const day=document.querySelector("[name=day]:checked")?.value,part=document.querySelector("[name=part]:checked").value,q=quote();
+  const message=textToKyle({...work(),total:q.total,day:day&&day+" in the "+part}),b=el("book");
+  el("part").hidden=!day;
+  b.href=textLink(message);
+  b.textContent=phoneFirst?day?`Text Kyle for ${day.split(",")[0]} ${part}`:"Text Kyle to set it up":"Copy my message for Kyle";
+  b.onclick=phoneFirst?null:async e=>{e.preventDefault();await navigator.clipboard?.writeText(message).catch(()=>{});b.textContent="Copied. Send it to 229-507-2689"};
+}
+function showPrice(){
+  if(!state.facts)return;
+  const q=quote(),first=el("name").value.trim().split(/\s+/)[0];
+  el("priceTitle").textContent=first?first+", here’s your pre‑qualified quote":"Here’s your pre‑qualified quote";
+  el("total").textContent=money(q.total);
+  el("totalNote").textContent=`with your $${DISCOUNT} off`+(sent?". Kyle has it too.":"");
+  const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);
+  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?state.inside?", inside and out":", outside":""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
+  document.querySelector("#price .total").before(el("drawing"));el("drawing").removeAttribute("hidden");clean();
+  booking();
+}
+el("save").href=URL.createObjectURL(new Blob([["BEGIN:VCARD","VERSION:3.0","FN:Kyle, Janela Enterprise","N:;Kyle;;;","ORG:Janela Enterprise","TEL;TYPE=CELL:+1"+PHONE,"URL:https://janelaquickestimate.netlify.app/","END:VCARD",""].join("\r\n")],{type:"text/vcard;charset=utf-8"}));
+
+// Coming from the QR page with details already given.
+try{
+  const d=JSON.parse(sessionStorage.getItem("exchangePrefill")||"null");sessionStorage.removeItem("exchangePrefill");
+  if(d&&Date.now()-d.at<300000){
+    el("name").value=d.name||"";el("phone").value=d.phone||"";
+    if(d.address){address.value=d.address;if(startsLikeHouse(d.address))searchAddresses(d.address).catch(()=>[]).then(rows=>{if(step==="find")pick(rows[0]||{label:d.address})})}
+  }
+}catch{}
+
+// Only reviews customers really sent in.
+readReviews().then(rows=>{
+  window.janelaPublicReviews=rows;dispatchEvent(new CustomEvent("public-feedback",{detail:rows}));
+  quotes(rows.slice(0,6).map(review=>({review})));
+}).catch(()=>{});
+function quotes(list){
+  el("quotes").replaceChildren(...list.map(({review:r,label})=>{
+    const stars=make("b",{textContent:"★".repeat(r.rating)});stars.setAttribute("role","img");stars.setAttribute("aria-label",r.rating+" out of 5 stars");
+    return make("blockquote",{},stars,r.text,make("cite",{textContent:r.name+(label&&label!=="Janela customer"?" · "+label:"")}));
+  }));
+  el("said").hidden=!list.length;
+}
+// Once the address is known, reviews from the closest neighbors go first.
+async function closest(){
+  const rows=(window.janelaPublicReviews||[]).map(r=>r.serviceZip?r:{...r,serviceZip:window.janelaReviewAreas?.get(r.id)}),zip=state.place?.zip;
+  if(!zip||!rows.some(r=>r.serviceZip))return;
+  const [{recommendations},centers]=await Promise.all([import("./nearby.mjs"),fetch("/zip-centers.json").then(r=>r.json())]);
+  quotes(recommendations(rows,zip,centers));
+}
+for(const e of ["quote-ready","review-areas"])addEventListener(e,()=>closest().catch(()=>{}));
