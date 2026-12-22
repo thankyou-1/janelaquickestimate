@@ -1,7 +1,7 @@
 import {cp,mkdir,copyFile} from "node:fs/promises";
 await mkdir("dist/Review page",{recursive:true});
 for(const path of [
-  "index.html","site.css","quote.mjs","estimate.mjs","review.html","review.mjs","review-words.mjs","public-reviews.mjs","nearby.mjs","portfolio.mjs","zip-centers.json",
+  "index.html","site.css","quote.mjs","estimate.mjs","lead.mjs","progress.mjs","review.html","review.mjs","review-words.mjs","review-send.mjs","public-reviews.mjs","nearby.mjs","portfolio.mjs","zip-centers.json",
   "badge-room.css","view-signal.js","connect.html","card-fields.mjs","connect.mjs","connect-steps.mjs","estimate-view.html","refer.html","sign.html","privacy-policy.html","terms.html",
   "logo.png","logo.webp","share.jpg","home.svg","Review page/index.html"
 ])await copyFile(path,"dist/"+path);

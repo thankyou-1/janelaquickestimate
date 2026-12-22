@@ -107,14 +107,15 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
       <fieldset id="sizes" hidden><legend>About how big is your home?</legend><div class="chips" id="sizeChips"></div></fieldset>
       <div id="priced" hidden>
         <fieldset><legend>What would you like cleaned?</legend><div class="jobs" id="jobs"></div></fieldset>
-        <details id="fix"><summary>Check the sizes we used</summary>
+        <fieldset id="tall" hidden><legend>How many stories is your home?</legend><div class="chips three" id="tallChips"></div></fieldset>
+        <details id="fix"><summary id="used">Check the sizes we used</summary>
           <div class="fixes">
             <label>Home size, sq ft<input id="sqft" type="number" min="300" max="20000" step="50" inputmode="numeric"></label>
-            <label>Stories<select id="stories"><option value="1">1 story</option><option value="2">2 stories</option><option value="3">3 stories</option></select></label>
+            <label>Stories<select id="stories"><option value="1">1 story</option><option value="2">2 stories</option><option value="3">3 or more</option></select></label>
             <label class="count">Windows<span><button type="button" id="less" aria-label="One less window">−</button><input id="windowCount" type="number" min="1" max="300" inputmode="numeric"><button type="button" id="more" aria-label="One more window">+</button></span></label>
             <label>Siding<select id="siding"></select></label>
             <label id="driveBox">Driveway<select id="drive"><option value="0">As measured</option><option value="600">Fits 2 cars</option><option value="1200">Fits 4 cars</option><option value="2400">Long driveway</option></select></label>
-            <small>Sizes come from public county, Census, NOAA and Microsoft map data. Address search by Esri.</small>
+            <small>Sizes come from public county, Census, NOAA, Army Corps of Engineers and Microsoft map data. Address search by Esri.</small>
           </div>
         </details>
         <div class="buy"><div class="range" aria-live="polite"><strong id="range"></strong><span id="off"></span></div><button type="button" class="btn" id="toYou">Get my pre‑qualified quote</button></div>

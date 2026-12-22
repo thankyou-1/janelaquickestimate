@@ -56,15 +56,15 @@ function roadway({cells,width:w,height:h,center,step},lines){
   });
 }
 const cross=(a,b,c,d)=>{const s=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return s(a,b,c)*s(a,b,d)<0&&s(c,d,a)*s(c,d,b)<0};
-// True for the street itself and for anything across it from the house.
+// True for the street itself and for anything across it from the house. The margin keeps the ragged edge of the street out.
 function pastYard(roads,house){
-  return q=>roads.some(({p,stops})=>{
+  return (q,margin=1)=>roads.some(({p,stops})=>{
     let best=null,d=Infinity;
     for(const s of stops){const l=(s.x-q[0])**2+(s.y-q[1])**2;if(l<d){d=l;best=s}}
     if(!best)return false;
     d=Math.sqrt(d);
     const [from,to]=best.sides[(q[0]-best.x)*best.nx+(q[1]-best.y)*best.ny>=0?0:1];
-    if(to&&d>=from-1&&d<=to+1)return true;
+    if(to&&d>=from-margin&&d<=to+margin)return true;
     return d>=from&&p.some((b,i)=>i&&cross(house,q,p[i-1],b));
   });
 }
@@ -77,8 +77,8 @@ function within([x,y],ring){
   }
   return hit;
 }
-function gap([x,y],ring){
-  if(within([x,y],ring))return 0;
+const gap=(p,ring)=>within(p,ring)?0:rim(p,ring);
+function rim([x,y],ring){
   let best=Infinity;
   for(let i=0;i<ring.length;i++){
     const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length],l=(c-a)**2+(d-b)**2,t=l?Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/l)):0;
@@ -104,6 +104,8 @@ const groups=(set,w)=>{
   }
   return out;
 };
+// Every square within a distance. A circle reads a lane the same way whichever direction it runs, which a box of squares does not.
+const circle=(r,step,w)=>{const n=Math.floor(r/step),out=[];for(let y=-n;y<=n;y++)for(let x=-n;x<=n;x++)if(Math.hypot(x,y)*step<=r)out.push(y*w+x);return out};
 const around=(i,w)=>[-w-1,-w,-w+1,-1,0,1,w-1,w,w+1].map(d=>i+d);
 
 // The outside edge of a patch of squares, with the stair steps smoothed.
@@ -167,9 +169,11 @@ export function readPaving(home,grid){
     if(mine(p)&&gap(p,ring)>WALL&&others.every(b=>gap(p,b.ring)>.8)&&!out?.(p))open.add(i);
   }
   // Wide paving first. What is left over is too narrow to park on.
-  const core=[...open].filter(i=>around(i,w).every(n=>open.has(n))),wide=new Set(core.flatMap(i=>around(i,w)));
+  const disc=circle(1.8,step,w),core=[...open].filter(i=>disc.reduce((n,d)=>n+open.has(i+d),0)>disc.length*.7),wide=new Set(core.flatMap(i=>around(i,w)).filter(i=>open.has(i)));
   const cell=step*step,reach=g=>Math.max(...g.map(i=>ahead(spot(i)))),backWall=Math.min(...ring.map(ahead)),sides=ring.map(aside);
-  const wideParts=groups(wide,w).filter(g=>g.length*cell>=8),thin=groups([...open].filter(i=>!wide.has(i)),w).filter(g=>g.length*cell>=4);
+  const wideParts=groups(wide,w).filter(g=>g.length*cell>=8),used=new Set(wideParts.flat()),rest=groups([...open].filter(i=>!used.has(i)),w),thin=rest.filter(g=>g.length*cell>=4);
+  // The ragged edge of a lane that runs at an angle belongs to the lane.
+  for(const g of rest)if(!thin.includes(g))wideParts.find(b=>{const s=new Set(b);return g.some(i=>around(i,w).some(n=>s.has(n)))})?.push(...g);
   // Trees hide pieces of a lane. Follow it back from the street across short gaps to find what it leads to.
   const mean=g=>g.reduce((s,i)=>s+ahead(spot(i)),0)/g.length,behind=g=>!!front&&mean(g)<backWall+1;
   const parts=[...wideParts.map(g=>({g,wide:true})),...thin.map(g=>({g}))].map(p=>({...p,to:reach(p.g),rim:p.g.filter(i=>around(i,w).some(n=>!open.has(n))).map(spot)}));
@@ -177,6 +181,13 @@ export function readPaving(home,grid){
   const close=(a,b)=>a.rim.some(p=>b.rim.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<=GAP));
   const farthest=Math.max(-Infinity,...parts.map(p=>p.to)),there=parts.filter(p=>front&&p.to>0&&p.to>=farthest-6&&!behind(p.g)),lane=new Set(there.some(p=>p.wide)?there.filter(p=>p.wide):there);
   for(const at of lane)for(const p of parts)if(!lane.has(p)&&!behind(p.g)&&(p.wide||at.to-p.to>2&&(runs(p)>4||parts.some(o=>o.wide&&!behind(o.g)&&o.to<p.to&&close(o,p))))&&close(at,p))lane.add(p);
+  // A narrower stretch in line with the lane is still the lane.
+  const span=p=>{const a=p.g.map(i=>aside(spot(i)));return [Math.min(...a),Math.max(...a)]};
+  for(const at of lane)for(const p of parts)if(!lane.has(p)&&!behind(p.g)&&close(at,p)){const [l,r]=span(at),[a,b]=span(p);if(a>=l-1&&b<=r+1)lane.add(p)}
+  // A path from the street to the door is narrower than the lane beside it.
+  const frontWall=Math.max(...ring.map(ahead)),bodies=groups(open,w).map(g=>({set:new Set(g),run:g.map(i=>ahead(spot(i))).filter(a=>a>frontWall)})).filter(b=>b.run.length&&there.some(p=>b.set.has(p.g[0])))
+    .map(b=>({...b,wide:b.run.length*cell/(Math.max(...b.run)-Math.min(...b.run)+step)})),widest=Math.max(0,...bodies.map(b=>b.wide));
+  for(const b of bodies)if(b.wide<1.9&&widest>b.wide*1.4)for(const p of [...lane])if(b.set.has(p.g[0])){lane.delete(p);p.path=true}
   // Without lot lines, only paving that leads to this house counts.
   const ours=new Set(lot?parts:parts.filter(p=>p.rim.some(q=>gap(q,ring)<4)));
   if(!lot)for(const at of ours)for(const p of parts)if(!ours.has(p)&&p.to>at.to&&close(at,p))ours.add(p);
@@ -184,10 +195,29 @@ export function readPaving(home,grid){
   for(const p of ours){
     const size=p.g.length*cell;
     if(!front)(p.wide?drive:walks).push(...p.g);
-    else if(!p.wide)(lane.has(p)?drive:walks).push(...(lane.has(p)||size>=6?p.g:[]));
+    else if(!p.wide||p.path)(lane.has(p)?drive:walks).push(...(lane.has(p)||size>=6?p.g:[]));
     else if(behind(p.g)||!lane.has(p)&&mean(p.g)<0)patio.push(...p.g);
     else if(!lane.has(p)&&size<25)walks.push(...p.g);
     else for(const i of p.g){const q=spot(i),a=aside(q);(ahead(q)<backWall+1&&a>Math.min(...sides)-2&&a<Math.max(...sides)+2&&gap(q,ring)<15?patio:drive).push(i)}
+  }
+  // Paving runs right up to the garage and out to the street, so follow each piece over the edges that were held back above.
+  const taken=new Set([...drive,...patio,...walks]);
+  const grow=(list,ok,far)=>{
+    const added=[];
+    for(let k=0,edge=list;k<far/step&&edge.length;k++)edge=edge.flatMap(i=>[i-1,i+1,i-w,i+w]).filter(i=>cells[i]===1&&!taken.has(i)&&ok(spot(i))&&taken.add(i)),added.push(...edge);
+    return added;
+  };
+  const edges=p=>mine(p)&&!within(p,ring)&&others.every(b=>gap(p,b.ring)>.8)&&!out?.(p,0);
+  for(const list of [drive,patio,walks])list.push(...grow(list,p=>edges(p)&&(gap(p,ring)<=WALL||!!out?.(p)),WALL));
+  // A lot line usually stops short of the street. The driveway does not.
+  if(lot&&out&&front&&drive.length){
+    const end=drive.map(spot).filter(p=>ahead(p)>0&&rim(p,lot)<1.5),sideways=end.map(aside);
+    const [lo,hi]=[Math.min(...sideways)-1,Math.max(...sideways)+1];
+    if(end.length&&hi-lo<14){ // A lane, not a shared parking lot.
+      let met=false;
+      const apron=grow(drive,p=>{if(within(p,lot)||ahead(p)<=0||aside(p)<lo||aside(p)>hi)return false;if(out(p,0)){met=true;return false}return true},15);
+      if(met)drive.push(...apron);
+    }
   }
   const [cx,cy]=[center.lng,center.lat],[perLng,perLat]=(([p])=>[p[0]/FT,p[1]/FT])(feet([[center.lng+1,center.lat+1]],center));
   const turn=([x,y])=>[cx+(x-w/2)*step/perLng,cy+(h/2-y)*step/perLat];
@@ -198,7 +228,7 @@ export function readPaving(home,grid){
     const middle=list.filter(i=>box.every(d=>set.has(i+d))),pad=new Set(middle.flatMap(i=>box.map(d=>i+d))),bays=groups([...pad],w).filter(g=>g.length*cell>=40);
     const parked=new Set(bays.flat()),rest=groups(list.filter(i=>!parked.has(i)),w),big=rest.filter(g=>g.length*cell>=12);
     // Slivers around the edge belong to whatever they touch.
-    for(const g of rest)if(!big.includes(g)){const to=bays.find(b=>{const s=new Set(b);return g.some(i=>around(i,w).some(n=>s.has(n)))})||big[0];if(to)to.push(...g)}
+    for(const g of rest)if(!big.includes(g)){const to=bays.find(b=>{const s=new Set(b);return g.some(i=>around(i,w).some(n=>s.has(n)))})||big[0];if(to)to.push(...g);else big.push(g)}
     return bays.length?[...bays.map(g=>["driveway","Parking",g]),...big.map(g=>["driveway","Driveway",g])]:groups(list,w).map(g=>["driveway","Driveway",g]);
   };
   const plain=(id,name,list)=>groups(list,w).map(g=>[id,name,g]);
