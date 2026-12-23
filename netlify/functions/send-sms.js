@@ -23,9 +23,10 @@ export async function handler(event) {
     if (!number) return reply(400, { error: 'Invalid phone number' });
     if (body.length > 1600) return reply(400, { error: 'That text is too long. Keep it under 1,600 letters.' });
 
-    // TEXT_SENDER=mac leaves the text for the MacBook to pick up. Otherwise Twilio sends it now.
+    // TEXT_SENDER=mac leaves the text for the MacBook to pick up. Twilio requires an explicit opt-in.
     const { TWILIO_ACCOUNT_SID: account, TWILIO_AUTH_TOKEN: secret, TWILIO_PHONE_NUMBER: business, MY_PHONE_NUMBER: own } = process.env;
     const mac = process.env.TEXT_SENDER === 'mac';
+    if (!mac && process.env.TWILIO_SMS_ENABLED !== 'on') return reply(503, { error: 'Twilio texting is paused. Open your phone’s Messages app to send manually.' });
     if (!mac && !(account && secret && business)) return reply(503, { error: 'Texting is not connected yet, so this was not sent.' });
 
     // Save first. A text that goes out is always on record, and the same key never sends twice.

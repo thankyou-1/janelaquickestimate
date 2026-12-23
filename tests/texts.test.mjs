@@ -4,8 +4,8 @@ import crypto from 'node:crypto';
 import { pretend, run, OURS } from './pretend.mjs';
 
 let phone;
-const start = options => (phone = pretend(options));
-afterEach(() => { phone?.stop(); for (const k of ['TEXT_SENDER', 'MAC_TEXT_KEY']) delete process.env[k]; });
+const start = options => { process.env.TWILIO_SMS_ENABLED = 'on'; return phone = pretend(options); };
+afterEach(() => { phone?.stop(); for (const k of ['TWILIO_SMS_ENABLED', 'TEXT_SENDER', 'MAC_TEXT_KEY']) delete process.env[k]; });
 const DEE = '+12295550111', send = (body, more = {}) => run('send-sms', { body: { to: '(229) 555-0111', body, clientId: 'dee', clientName: 'Dee', ...more } });
 const thread = query => run('get-messages', { query }).then(r => r.messages);
 
@@ -166,4 +166,14 @@ test('the whole list is only for someone signed in, even before the owner is set
     assert.equal(out.http, 401); assert.equal(out.threads, undefined);
     assert.equal((await run('get-messages', { query: { threads: '1' }, headers: { 'x-api-key': 'made.up.token' } })).http, 401);
   } finally { if (key) process.env.CRM_API_KEY = key; }
+});
+
+test('default pause blocks even an older client before saving or sending', async () => {
+  start();
+  delete process.env.TWILIO_SMS_ENABLED;
+  const result = await send('Draft only');
+  assert.equal(result.http, 503);
+  assert.match(result.error, /paused/);
+  assert.equal(phone.sent.length, 0);
+  assert.equal(phone.rows.length, 0);
 });
