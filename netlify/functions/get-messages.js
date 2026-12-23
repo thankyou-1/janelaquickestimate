@@ -13,7 +13,7 @@ const COLUMNS = 'id, created_at, direction, body, status, from_number, to_number
 
 export async function handler(event) {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
-  const authErr = await requireOwner(event, headers);
+  const authErr = await requireOwner(event, headers, { signedIn: !!event.queryStringParameters?.threads });
   if (authErr) return authErr;
 
   const { clientId, phone, limit, order, threads, after } = event.queryStringParameters || {};

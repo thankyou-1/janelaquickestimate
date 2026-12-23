@@ -158,3 +158,12 @@ test('a STOP is still passed on after they text again', async () => {
   const { threads: [t] } = await run('get-messages', { query: { threads: '1' } });
   assert.equal(t.lastIn.body, 'Sorry, wrong person'); assert.equal(t.consent.body, 'STOP');
 });
+test('the whole list is only for someone signed in, even before the owner is set', async () => {
+  start(); phone.add({ body: 'Hi' });
+  const key = process.env.CRM_API_KEY; delete process.env.CRM_API_KEY;
+  try {
+    const out = await run('get-messages', { query: { threads: '1' } });
+    assert.equal(out.http, 401); assert.equal(out.threads, undefined);
+    assert.equal((await run('get-messages', { query: { threads: '1' }, headers: { 'x-api-key': 'made.up.token' } })).http, 401);
+  } finally { if (key) process.env.CRM_API_KEY = key; }
+});

@@ -53,10 +53,10 @@ export function pretend({ twilio = () => ({}), broken = () => false, stamp } = {
   };
   return phone;
 }
-Object.assign(process.env, { SUPABASE_URL: DB, SUPABASE_SERVICE_KEY: 'test', TWILIO_ACCOUNT_SID: 'AC_test', TWILIO_AUTH_TOKEN: 'test', TWILIO_PHONE_NUMBER: OURS, MY_PHONE_NUMBER: '+12295550101', TWILIO_SIG_VALIDATION: 'off' });
+Object.assign(process.env, { SUPABASE_URL: DB, SUPABASE_SERVICE_KEY: 'test', TWILIO_ACCOUNT_SID: 'AC_test', TWILIO_AUTH_TOKEN: 'test', TWILIO_PHONE_NUMBER: OURS, MY_PHONE_NUMBER: '+12295550101', TWILIO_SIG_VALIDATION: 'off', CRM_API_KEY: 'test' });
 export const run = async (name, { body, query = {}, method = body ? 'POST' : 'GET', headers = {}, form } = {}) => {
   const { handler } = await import('../netlify/functions/' + name + '.js');
-  const out = await handler({ httpMethod: form ? 'POST' : method, headers, queryStringParameters: query, body: form ? new URLSearchParams(form).toString() : JSON.stringify(body || {}), rawUrl: 'https://x.test/' });
+  const out = await handler({ httpMethod: form ? 'POST' : method, headers: { 'x-api-key': 'test', ...headers }, queryStringParameters: query, body: form ? new URLSearchParams(form).toString() : JSON.stringify(body || {}), rawUrl: 'https://x.test/' });
   let data = null; try { data = JSON.parse(out.body); } catch {}
   return { http: out.statusCode, ...data };
 };
