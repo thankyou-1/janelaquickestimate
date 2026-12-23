@@ -1,74 +1,23 @@
-import { createClient } from '@supabase/supabase-js';
 import { validateTwilioSignature } from './utils/auth.js';
+import { saveInbound, table } from './utils/texts.js';
 
-// Twilio posts inbound SMS here as application/x-www-form-urlencoded
+// Twilio posts inbound SMS here as application/x-www-form-urlencoded. No auto-reply.
 export async function handler(event) {
-  // Always respond with empty TwiML — no auto-reply
-  const twimlResponse = {
-    statusCode: 200,
-    headers: { 'Content-Type': 'text/xml' },
-    body: '<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
-  };
-
   if (!validateTwilioSignature(event)) {
     console.warn('receive-sms: invalid Twilio signature — rejected');
     return { statusCode: 403, body: 'Forbidden' };
   }
-
-  try {
-    const params = new URLSearchParams(event.body || '');
-    const from   = params.get('From') || '';
-    const to     = params.get('To')   || '';
-    const body   = params.get('Body') || '';
-    const sid    = params.get('MessageSid') || '';
-
-    if (!from || !body) return twimlResponse;
-
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
-
-    // Match this number to a client via any prior message (either direction)
-    // that carried a client_id — not just the last outbound, so people who
-    // text first or reply after a long gap still land in the right thread.
-    const { data: known } = await supabase
-      .from('messages')
-      .select('client_id, client_name')
-      .or(`to_number.eq.${from},from_number.eq.${from}`)
-      .neq('client_id', '')
-      .order('created_at', { ascending: false })
-      .limit(1);
-    const match = known?.[0];
-
-    await supabase.from('messages').insert({
-      client_id:   match?.client_id   || '',
-      client_name: match?.client_name || '',
-      direction:   'inbound',
-      body,
-      status:      'received',
-      twilio_sid:  sid,
-      from_number: from,
-      to_number:   to,
-    });
-
-    // Opt-out: Twilio blocks future sends at the carrier level, but we also
-    // cancel our queued follow-ups so the cron stops attempting them.
-    if (/^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*$/i.test(body)) {
-      await supabase
-        .from('scheduled_messages')
-        .update({ status: 'cancelled', note: 'client texted STOP' })
-        .eq('status', 'pending')
-        .eq('to_number', from);
-      if (match?.client_id) {
-        await supabase
-          .from('scheduled_messages')
-          .update({ status: 'cancelled', note: 'client texted STOP' })
-          .eq('status', 'pending')
-          .eq('client_id', match.client_id);
-      }
+  const params = new URLSearchParams(event.body || ''), from = params.get('From') || '';
+  const photos = Array.from({ length: Math.min(10, Number(params.get('NumMedia')) || 0) }, (_, i) => params.get('MediaUrl' + i)).filter(Boolean);
+  const body = [params.get('Body'), ...photos.map(url => 'Photo: ' + url)].filter(Boolean).join('\n');
+  if (from && body) {
+    try {
+      await saveInbound(table(), { from, to: params.get('To') || '', body, sid: params.get('MessageSid') || '' });
+    } catch (err) {
+      // An error here shows up in Twilio's log, where the text can still be read.
+      console.warn('receive-sms error:', err.message);
+      return { statusCode: 500, body: '' };
     }
-
-  } catch (err) {
-    console.warn('receive-sms error:', err.message);
   }
-
-  return twimlResponse;
+  return { statusCode: 200, headers: { 'Content-Type': 'text/xml' }, body: '<?xml version="1.0" encoding="UTF-8"?><Response></Response>' };
 }

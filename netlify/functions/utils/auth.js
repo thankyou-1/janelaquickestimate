@@ -31,14 +31,16 @@ async function signedInUser(token) {
   }
 }
 
-export async function requireOwner(event, headers) {
+// Pass signedIn for anything that must have a sign-in even before the owner is set.
+export async function requireOwner(event, headers, { signedIn = false } = {}) {
   const owner = process.env.CRM_OWNER_UID, key = process.env.CRM_API_KEY;
-  if (!owner && !key) {
+  const provided = event.headers['x-api-key'] || event.headers['X-Api-Key'] || '';
+  if (!owner && !key && !signedIn) {
     console.warn('CRM_OWNER_UID not set: endpoint is unprotected');
     return null;
   }
-  const provided = event.headers['x-api-key'] || event.headers['X-Api-Key'] || '';
-  if (owner ? provided && await signedInUser(provided) === owner : provided === key) return null;
+  const user = provided && (owner || !key) ? await signedInUser(provided) : null;
+  if (owner ? user === owner : key ? provided === key : user) return null;
   return { statusCode: 401, headers, body: JSON.stringify({ error: 'Sign in to the CRM with the owner account.' }) };
 }
 
