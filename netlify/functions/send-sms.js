@@ -1,90 +1,77 @@
-import { createClient } from '@supabase/supabase-js';
+import crypto from 'crypto';
 import { requireOwner } from './utils/auth.js';
+import { phone, setStatus, table } from './utils/texts.js';
 
-const TWILIO_BASE = `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}`;
-
-function twilioAuth() {
-  const creds = `${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`;
-  return 'Basic ' + Buffer.from(creds).toString('base64');
-}
+const headers = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Api-Key',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
 
 export async function handler(event) {
-  const headers = {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Api-Key',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
-
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
-
   const authErr = await requireOwner(event, headers);
   if (authErr) return authErr;
-  if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
+  if (event.httpMethod !== 'POST') return reply(405, { error: 'Method not allowed' });
 
   try {
-    const { to, body, clientId, clientName } = JSON.parse(event.body || '{}');
-    if (!to || !body) return { statusCode: 400, headers, body: JSON.stringify({ error: 'to and body are required' }) };
+    const { to, body, clientId, clientName, key: given } = JSON.parse(event.body || '{}');
+    if (!to || !String(body || '').trim()) return reply(400, { error: 'to and body are required' });
+    const number = phone(to);
+    if (!number) return reply(400, { error: 'Invalid phone number' });
+    if (body.length > 1600) return reply(400, { error: 'That text is too long. Keep it under 1,600 letters.' });
 
-    const toNorm = normalizePhone(to);
-    if (!toNorm) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid phone number' }) };
+    // TEXT_SENDER=mac leaves the text for the MacBook to pick up. Otherwise Twilio sends it now.
+    const { TWILIO_ACCOUNT_SID: account, TWILIO_AUTH_TOKEN: secret, TWILIO_PHONE_NUMBER: business, MY_PHONE_NUMBER: own } = process.env;
+    const mac = process.env.TEXT_SENDER === 'mac';
+    if (!mac && !(account && secret && business)) return reply(503, { error: 'Texting is not connected yet, so this was not sent.' });
 
-    // Send via Twilio REST API
-    const formBody = new URLSearchParams({
-      From: process.env.TWILIO_PHONE_NUMBER,
-      To: toNorm,
-      Body: body,
-      StatusCallback: `${process.env.URL || 'https://janelaquickestimate.netlify.app'}/.netlify/functions/sms-status`,
-    });
-
-    const twilioRes = await fetch(`${TWILIO_BASE}/Messages.json`, {
-      method: 'POST',
-      headers: {
-        Authorization: twilioAuth(),
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: formBody.toString(),
-    });
-
-    const twilioData = await twilioRes.json();
-    if (!twilioRes.ok) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: twilioData.message || 'Twilio error', code: twilioData.code }) };
+    // Save first. A text that goes out is always on record, and the same key never sends twice.
+    const db = table(), key = /^[a-z0-9-]{8,64}$/i.test(given || '') ? given : crypto.randomUUID();
+    const first = given ? await db.from('messages').select('id, status').like('twilio_sid', '%' + key).limit(1) : { data: [] };
+    const before = first.data?.[0];
+    if (before && !/^(failed|undelivered)/.test(before.status)) return reply(200, { success: true, messageId: before.id, status: before.status });
+    const fresh = { status: mac ? 'queued' : 'sending', twilio_sid: key };
+    const saved = first.error ? first : before
+      ? await db.from('messages').update({ ...fresh, created_at: new Date().toISOString() }).eq('id', before.id).select('id').single()
+      : await db.from('messages').insert({
+        ...fresh, client_id: String(clientId ?? ''), client_name: clientName || '', direction: 'outbound', body,
+        from_number: (mac ? own : business) || '', to_number: number,
+      }).select('id').single();
+    if (saved.error) {
+      console.warn('Text not saved:', saved.error.message);
+      return reply(500, { error: 'The text could not be saved, so it was not sent. Try again.' });
     }
+    const id = saved.data.id;
+    if (mac) return reply(200, { success: true, messageId: id, status: 'queued' });
 
-    // Save to Supabase
-    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
-    const { data: msg, error: dbErr } = await supabase
-      .from('messages')
-      .insert({
-        client_id: clientId || '',
-        client_name: clientName || '',
-        direction: 'outbound',
-        body,
-        status: 'sent',
-        twilio_sid: twilioData.sid,
-        from_number: process.env.TWILIO_PHONE_NUMBER,
-        to_number: toNorm,
-      })
-      .select('id, created_at')
-      .single();
-
-    if (dbErr) console.warn('DB save error:', dbErr.message);
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ success: true, sid: twilioData.sid, messageId: msg?.id }),
-    };
+    let res, data;
+    try {
+      res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${account}/Messages.json`, {
+        method: 'POST',
+        headers: { Authorization: 'Basic ' + Buffer.from(`${account}:${secret}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+        // The row id travels with the text, so news about it finds the right row even if it beats our own save.
+        body: new URLSearchParams({
+          From: business, To: number, Body: body,
+          StatusCallback: `${process.env.URL || 'https://janelaquickestimate.netlify.app'}/.netlify/functions/sms-status?id=${id}`,
+        }).toString(),
+      });
+      data = await res.json();
+    } catch (err) {
+      console.warn('Twilio not reached:', err.message);
+      await setStatus(db, ['id', id], 'failed', 'offline');
+      return reply(502, { error: 'The phone company did not answer.', code: 'offline', messageId: id });
+    }
+    if (!res.ok) {
+      await setStatus(db, ['id', id], 'failed', data.code);
+      return reply(400, { error: data.message || 'Twilio error', code: data.code, messageId: id });
+    }
+    await db.from('messages').update({ twilio_sid: `${data.sid}.${key}` }).eq('id', id);
+    await setStatus(db, ['id', id], 'sent');
+    return reply(200, { success: true, sid: data.sid, messageId: id, status: 'sent' });
   } catch (err) {
-    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
+    return reply(500, { error: err.message });
   }
-}
-
-function normalizePhone(raw) {
-  if (!raw) return null;
-  const digits = raw.replace(/\D/g, '');
-  if (digits.length === 10) return `+1${digits}`;
-  if (digits.length === 11 && digits[0] === '1') return `+${digits}`;
-  if (digits.length > 10) return `+${digits}`;
-  return null;
 }
