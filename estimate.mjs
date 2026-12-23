@@ -1,5 +1,5 @@
 // Turns the size of a home into a price range, a full price, the text to Kyle and the lead for the CRM.
-const WINDOW=6,UPSTAIRS=5,INSIDE_TOO=1.85,OFF=50,MINIMUM=150,HOUSE_MINIMUM=150,MISCOUNT=.15;
+const WINDOW=6,FRENCH=10,UPSTAIRS=5,INSIDE_TOO=1.85,OFF=50,MINIMUM=150,HOUSE_MINIMUM=150,MISCOUNT=.15;
 const HOUSE={
   "Vinyl":[.12,.15,.18],"Painted Vinyl":[.15,.18,.22],"Stucco":[.18,.22,.25],"Painted Stucco":[.20,.24,.28],
   "Brick":[.10,.12,.25],"Painted Brick":[.22,.26,.30],"Stone Veneer":[.20,.25,.30],"Wood":[.20,.28,.35]
@@ -17,10 +17,12 @@ export const JOBS=[
   {id:"roof",name:"Roof",service:"Roof Cleaning",unit:"sq ft"}
 ];
 
+// How many windows are French panes: [fewest, usual, most]. "Some" is nobody's count, so it is half, give or take.
+const PANES={some:[.25,.5,.75],all:[1,1,1]},panes=(count,french)=>(PANES[french]||[0,0,0]).map(share=>Math.round(count*share));
 const upstairs=(count,stories)=>Math.round(count*(stories-1)/stories)||0;
 // [lowest, usual, highest] for one job.
-function prices(id,size,{inside,siding="Vinyl",stories=1}){
-  if(id==="windows")return [1-MISCOUNT,1,1+MISCOUNT].map(k=>k*(size*WINDOW*(inside?INSIDE_TOO:1)+upstairs(size,stories)*UPSTAIRS));
+function prices(id,size,{inside,french,siding="Vinyl",stories=1}){
+  if(id==="windows")return [1-MISCOUNT,1,1+MISCOUNT].map((k,i)=>k*((size*WINDOW+panes(size,french)[i]*(FRENCH-WINDOW))*(inside?INSIDE_TOO:1)+upstairs(size,stories)*UPSTAIRS));
   if(id==="house")return HOUSE[siding].map(r=>Math.max(HOUSE_MINIMUM,size*r*(STORIES[stories]||1)));
   if(id==="roof")return SHINGLES.map(r=>size*r*PITCH);
   return CONCRETE.map(r=>size*r);
@@ -34,12 +36,12 @@ export function estimate(facts,{on=[],windows,stories,driveway,...how}={}){
     const sure=sized(j.id,facts),size=sure||(j.id==="driveway"&&Math.min(1200,facts.offer?.driveway||0))||0;
     const [low,usual,high]=prices(j.id,size,{...how,stories:tall}),also=sure?open.map(f=>prices(j.id,sized(j.id,f),{...how,stories:f.stories})):[];
     return {...j,size,low:Math.min(low,...also.map(p=>p[0])),high:Math.max(high,...also.map(p=>p[2])),price:Math.round(usual),on:on.includes(j.id),
-      guess:!sure||guesses.includes(j.id)&&!(j.id==="windows"&&windows),...(j.id==="windows"?{upstairs:upstairs(size,tall)}:{})};
+      guess:!sure||guesses.includes(j.id)&&!(j.id==="windows"&&windows),...(j.id==="windows"?{upstairs:upstairs(size,tall),french:panes(size,how.french)[1]}:{})};
   }).filter(j=>j.size>0||j.id==="windows");
   const jobs=offered.filter(j=>j.on),sum=k=>jobs.reduce((n,j)=>n+j[k],0),floor=jobs.length?MINIMUM:0;
   const base=Math.max(floor,sum("price"));
   const walls=jobs.some(j=>j.id==="windows"||j.id==="house"),guessed=[walls&&(guesses.includes("sqft")||guesses.includes("house"))&&"home size",walls&&!stories&&guesses.includes("stories")&&"stories",
-    ...["windows","driveway"].map(id=>jobs.find(j=>j.id===id)?.guess&&(id==="windows"?"window count":id))].filter(Boolean);
+    ...["windows","driveway"].map(id=>jobs.find(j=>j.id===id)?.guess&&(id==="windows"?"window count":id)),jobs.some(j=>j.id==="windows")&&({some:"French pane count",none:"",all:""}[how.french]??"window type")].filter(Boolean);
   return {offered,jobs,guessed,base,total:Math.max(0,base-(jobs.length?OFF:0)),
     low:Math.max(floor,Math.floor(sum("low")/10)*10),high:Math.max(floor,Math.ceil(sum("high")/10)*10)};
 }
@@ -76,11 +78,11 @@ export function leadPayload({name="",phone="",address="",when="",note="",estimat
   const flat=["driveway","patio","walks"].reduce((n,id)=>n+(has(id)?.size||0),0),dollars=n=>"$"+n.toFixed(2);
   return {
     Name:name.trim(),Phone:phone.trim(),Address:address.trim(),Timeline:when,
-    Notes:[note.trim(),e.jobs.length?"Website prices: "+e.jobs.map(j=>j.name+" "+money(j.price)).join(", ")+(e.guessed.length?". Guessed: "+e.guessed.join(", "):""):""].filter(Boolean).join("\n"),
+    Notes:[note.trim(),e.jobs.length?"Website prices: "+e.jobs.map(j=>j.name+" "+money(j.price)+(j.french?` (${j.french} French ${j.french===1?"pane":"panes"})`:"")).join(", ")+(e.guessed.length?". Guessed: "+e.guessed.join(", "):""):""].filter(Boolean).join("\n"),
     "Selected Services":[...new Set(e.jobs.map(j=>j.service))].join(", "),
     "Estimated Price":e.jobs.length?dollars(e.total):"","Base Estimate Before Discount":e.jobs.length?dollars(e.base):"",
     "Discount Code":"JANELA50","Services Requiring In Person Quote":e.jobs.length?"":"Asked for a price by phone",
-    "Window Cleaning Type":has("windows")?"maintenance":"","Standard Windows":size("windows"),"Ladder Work Windows Count":String(has("windows")?.upstairs||""),"Interior and Exterior":yes(has("windows")&&choices.inside),
+    "Window Cleaning Type":has("windows")?"maintenance":"","Standard Windows":String(has("windows")?.size-has("windows")?.french||""),"French Pane Windows":String(has("windows")?.french||""),"Ladder Work Windows Count":String(has("windows")?.upstairs||""),"Interior and Exterior":yes(has("windows")&&choices.inside),
     "House Square Footage":size("house"),"House Stories":has("house")?String(choices.stories||1):"","House Surface Type":has("house")?choices.siding||"Vinyl":"","House Condition":has("house")?"medium":"",
     "Surface Square Footage":String(flat||""),"Surface Type":flat?"concrete":"","Surface Condition":flat?"medium":"",
     "Roof Square Footage":size("roof"),"Roof Type":has("roof")?"asphalt":"","Roof Condition":has("roof")?"medium":"","Roof Pitch":has("roof")?"medium":""
