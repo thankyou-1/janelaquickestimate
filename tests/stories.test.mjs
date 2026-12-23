@@ -56,8 +56,8 @@ test("until the stories are known, the range covers one and two",()=>{
 });
 test("the owner sees how many windows are upstairs and what was only guessed",()=>{
   const lead=facts=>leadPayload({estimate:estimate(facts,{on:["windows","house"]}),choices:{stories:facts.stories}}),open=lead(homeFacts(house())),told=lead(withStories(homeFacts(house()),2));
-  assert.match(open.Notes,/^Website prices: .*\. Guessed: home size, stories, window count$/);
-  assert.match(told.Notes,/Guessed: home size, window count$/);
+  assert.match(open.Notes,/^Website prices: .*\. Guessed: home size, stories, window count, window type$/);
+  assert.match(told.Notes,/Guessed: home size, window count, window type$/);
   assert.deepEqual([told["House Stories"],told["Standard Windows"],told["Ladder Work Windows Count"]],["2","26","13"]);
   assert.equal(open.Notes.split("\n").length,1);
 });

@@ -145,7 +145,11 @@ function showHome(){
     box.onchange=()=>flip(j.id,box.checked);
     const row=make("label",{className:"job"},box,make("span",{textContent:j.name}),make("small",{textContent:j.id==="windows"?(j.guess?"about ":"")+j.size:j.guess&&j.id==="driveway"?"typical size":""}));
     if(j.id!=="windows"||!j.on)return [row];
-    return [row,make("div",{className:"sides"},...[["Outside only",false],["Inside too",true]].map(([t,v])=>{const r=make("input",{type:"radio",name:"sides",checked:state.inside===v});r.onchange=()=>{state.inside=v;totals()};return make("label",{},r,t)}))];
+    const pick=(key,options)=>options.map(([t,v])=>{const r=make("input",{type:"radio",name:key,checked:state[key]===v});r.onchange=()=>{state[key]=v;totals()};return make("label",{},r,t)});
+    return [row,make("div",{className:"sides"},...pick("inside",[["Outside only",false],["Inside too",true]])),
+      make("fieldset",{className:"panes"},make("legend",{textContent:"Are any of them French panes?"}),
+        make("p",{},el("paneArt").content.cloneNode(true),"Windows split into small squares by raised bars. Each square is cleaned by hand, so they cost more. If the glass feels flat, tap No."),
+        make("div",{className:"sides three"},...pick("french",[["No","none"],["Some","some"],["All","all"]])))];
   }));
   // Only asked when the maps can't tell, and it stays put once answered.
   state.asks||=f.guessed.includes("stories");
@@ -251,7 +255,7 @@ function showPrice(){
   el("total").textContent=money(q.total);
   el("totalNote").textContent=`with your $${DISCOUNT} off`+(asked&&kyle.has(request())?". Kyle has it too.":"");
   const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);
-  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?(state.inside?", inside and out":", outside")+(j.upstairs?`, ${j.upstairs} upstairs`:""):j.id==="house"&&state.facts.stories>1?`, ${state.facts.stories} stories`:""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
+  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?(state.inside?", inside and out":", outside")+({some:", some French panes",all:", French panes"}[state.french]||"")+(j.upstairs?`, ${j.upstairs} upstairs`:""):j.id==="house"&&state.facts.stories>1?`, ${state.facts.stories} stories`:""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
   document.querySelector("#price .total").before(el("drawing"));el("drawing").removeAttribute("hidden");clean();
   booking();
 }
