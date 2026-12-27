@@ -1,3 +1,4 @@
+import {required} from '../lib/signoff.mjs';
 import { createClient } from '@supabase/supabase-js';
 
 export async function handler(event) {
@@ -17,7 +18,7 @@ export async function handler(event) {
   }
 
   try {
-    const { token, signatureDataUrl, signerName } = JSON.parse(event.body || '{}');
+    const { token, signatureDataUrl, signerName, acknowledgements } = JSON.parse(event.body || '{}');
 
     if (!token || !signatureDataUrl) {
       return {
@@ -35,7 +36,7 @@ export async function handler(event) {
     // Verify it exists and is still pending
     const { data: existing, error: fetchErr } = await supabase
       .from('signature_requests')
-      .select('status, client_name, document_type')
+      .select('status, client_name, document_type, document_html')
       .eq('token', token)
       .single();
 
@@ -50,6 +51,10 @@ export async function handler(event) {
       return { statusCode: 409, headers, body: JSON.stringify({ error: 'Already signed' }) };
     }
 
+    const risks=required(existing.document_html);
+    if(risks.length&&(!Array.isArray(acknowledgements)||!risks.every(k=>acknowledgements.includes(k))||typeof signerName!=='string'||!signerName.trim())){
+      return {statusCode:400,headers,body:JSON.stringify({error:'Review and acknowledge each service risk and provide your name.'})};
+    }
     const signedAt = new Date().toISOString();
     const resolvedName = signerName || existing.client_name || '';
 
@@ -57,11 +62,12 @@ export async function handler(event) {
       .from('signature_requests')
       .update({
         status: 'signed',
+        ...(risks.length?{document_html:existing.document_html+'<!-- acknowledged '+risks.join(',')+' at '+signedAt+' -->'}:{}),
         signature_data_url: signatureDataUrl,
         signer_name: resolvedName,
         signed_at: signedAt,
       })
-      .eq('token', token);
+      .eq('token', token).eq('status','pending').select('status').single();
 
     // Never mark a document signed without its signature.
     if (saveErr) {

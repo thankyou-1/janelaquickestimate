@@ -26,7 +26,7 @@ export async function handler(event) {
 
   const { data, error } = await supabase
     .from('signature_requests')
-    .select('status, signature_data_url, signer_name, signed_at')
+    .select('status, document_html, signature_data_url, signer_name, signed_at')
     .eq('token', token)
     .single();
 
@@ -40,6 +40,7 @@ export async function handler(event) {
     headers,
     body: JSON.stringify({
       status: data.status,
+      acknowledgedRisks: data.status==='signed'?(data.document_html?.match(/<!-- acknowledged ([a-z,]+) at [^>]+-->$/)?.[1].split(',')||[]):[],
       signatureDataUrl: data.status === 'signed' ? data.signature_data_url : null,
       signerName: data.status === 'signed' ? data.signer_name : null,
       signedAt: data.status === 'signed' ? data.signed_at : null,

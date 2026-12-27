@@ -1,3 +1,4 @@
+import {required} from '../lib/signoff.mjs';
 import { createClient } from '@supabase/supabase-js';
 
 export async function handler(event) {
@@ -49,6 +50,7 @@ export async function handler(event) {
     body: JSON.stringify({
       clientName: data.client_name,
       documentHtml: data.document_html,
+      risks: required(data.document_html),
       documentType: data.document_type,
       status: data.status,
     }),

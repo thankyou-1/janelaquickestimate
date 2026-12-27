@@ -91,3 +91,20 @@ test('documents to sign open in a locked frame that cannot run code',()=>{
   assert.equal((source.match(/documentHtml/g)||[]).length,2,'documents must only go through documentFrame');
   assert.doesNotMatch(source,/doc-content/);
 });
+
+test('a mixed agreement requires both acknowledgements before any write',async()=>{
+ const reply=(url,o)=>(o.method||'GET')==='GET'
+  ?Response.json({status:'pending',client_name:'Test',document_type:'Service Agreement',document_html:'<div data-risk="glass"></div><div data-risk="wash"></div>'})
+  :Response.json({status:'signed'})
+ for(const acknowledgements of [undefined,[],['glass'],['wash'],['glass','wash']]){
+  const result=await run('submit-signature',{reply,body:{token:'test',signerName:'Test',signatureDataUrl:'data:image/png;base64,AAAA',acknowledgements}})
+  const patch=result.calls.find(([verb])=>verb==='PATCH')
+  if(acknowledgements?.length===2){
+   assert.equal(result.statusCode,200)
+   assert.match(JSON.parse(patch[2]).document_html,/acknowledged glass,wash at/)
+  }else{
+   assert.equal(result.statusCode,400)
+   assert.equal(patch,undefined)
+  }
+ }
+})
