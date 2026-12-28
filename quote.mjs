@@ -125,6 +125,36 @@ async function measure(home,{signal,old}){
 }
 const refresh=()=>{if(step==="price"){tellKyle();showPrice()}else if(step==="home")showHome()};
 
+let windowStep=0;
+function windowOptions(){
+ const panel=make("div",{className:"window-options"});
+ function draw(focus=false){
+  const nav=make("div",{className:"window-nav"});
+  const go=(title,step)=>{const b=make("button",{type:"button",textContent:title});b.onclick=()=>{windowStep=step;draw(true)};return b};
+  if(windowStep===2){
+   nav.append(make("span",{textContent:(state.inside?"Inside & outside":"Outside only")+" · "+({some:"Some French panes",all:"All French panes"}[state.french]||"No French panes")}),go("Edit",0));
+   panel.replaceChildren(nav);
+  }else{
+   const second=windowStep===1;
+   nav.append(make("strong",{textContent:second?"2 / 2   French panes?":"1 / 2   Which sides?"}),go(second?"Back":"Next →",second?0:1));
+   const key=second?"french":"inside";
+   const choices=second?[["No","none"],["Some","some"],["All","all"]]:[["Outside only",false],["Inside too",true]];
+   const group=make("div",{className:"sides"+(second?" three":"")});
+   for(const [title,value] of choices){
+    const r=make("input",{type:"radio",name:key,checked:(state[key]??"none")===value});
+    r.onchange=()=>{state[key]=value;totals()};
+    group.append(make("label",{},r,title));
+   }
+   panel.replaceChildren(nav,group);
+   if(second){
+    const hint=make("details",{},make("summary",{textContent:"What are French panes?"}),make("p",{},el("paneArt").content.cloneNode(true),"Raised bars split the glass into small squares. Flat glass counts as No."));
+    panel.append(make("div",{className:"window-nav"},hint,go("Done",2)));
+   }
+  }
+  if(focus)panel.querySelector("input:checked,button")?.focus({preventScroll:true});
+ }
+ draw();return panel;
+}
 function showHome(){
   const f=state.facts,ask=!f&&(!state.loading||state.slow),unsure=f&&state.home&&(state.place?.rough||state.home.rough||!state.home.sqft&&!state.home.house);
   el("homeTitle").textContent=f||state.loading?state.title||"Your home":state.lost?"How big is this one?":"Your home";
@@ -145,11 +175,7 @@ function showHome(){
     box.onchange=()=>flip(j.id,box.checked);
     const row=make("label",{className:"job"},box,make("span",{textContent:j.name}),make("small",{textContent:j.id==="windows"?(j.guess?"about ":"")+j.size:j.guess&&j.id==="driveway"?"typical size":""}));
     if(j.id!=="windows"||!j.on)return [row];
-    const pick=(key,options)=>options.map(([t,v])=>{const r=make("input",{type:"radio",name:key,checked:state[key]===v});r.onchange=()=>{state[key]=v;totals()};return make("label",{},r,t)});
-    return [row,make("div",{className:"sides"},...pick("inside",[["Outside only",false],["Inside too",true]])),
-      make("fieldset",{className:"panes"},make("legend",{textContent:"Are any of them French panes?"}),
-        make("p",{},el("paneArt").content.cloneNode(true),"Windows split into small squares by raised bars. Each square is cleaned by hand, so they cost more. If the glass feels flat, tap No."),
-        make("div",{className:"sides three"},...pick("french",[["No","none"],["Some","some"],["All","all"]])))];
+    return [row,windowOptions()];
   }));
   // Only asked when the maps can't tell, and it stays put once answered.
   state.asks||=f.guessed.includes("stories");
@@ -175,6 +201,7 @@ function totals(){
   el("toYou").disabled=!q.jobs.length;
 }
 function flip(id,on=!state.on.includes(id)){
+  if(id==="windows")windowStep=0;
   state.on=on?JOBS.map(j=>j.id).filter(k=>k===id||state.on.includes(k)):state.on.filter(k=>k!==id);
   const focus=document.activeElement?.closest?.(".job"),n=focus?[...el("jobs").querySelectorAll(".job")].indexOf(focus):-1;
   showHome();
