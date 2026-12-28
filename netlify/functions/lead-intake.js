@@ -102,7 +102,7 @@ if (!data) {
     }
 
     // The alert and the email go out together so neither waits for the other.
-    const alerted = changed ? null : alertOwner(saved?.id);
+    const alerted = changed && !String(row.notes).startsWith("Booking request ·") ? null : alertOwner(saved?.id);
     const lead = { id: saved?.id, key: leadKey(saved?.id) };
 
     const emailPayload = {

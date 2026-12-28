@@ -152,6 +152,8 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
       <fieldset id="dayBox"><legend>Pick a day that works for you</legend>
         <div class="days" id="days"></div>
         <div class="chips two" id="part"><label><input type="radio" name="part" value="morning" checked>Morning</label><label><input type="radio" name="part" value="afternoon">Afternoon</label></div></fieldset>
+      <button type="button" id="reserve" class="btn" hidden>Accept pre-inspection estimate and request visit</button>
+      <p id="reserveStatus" role="status">Requests need Kyle’s approval. Your price is subject to inspection.</p>
       <a class="btn go" id="book"></a>
       <small class="center">Your text is already written. Kyle replies to confirm the day and go over the price. You pay when the job is done.</small>
       <div class="or"><a class="link" href="tel:2295072689">Call 229-507-2689</a><a class="link" id="save" download="Kyle-Janela.vcf">Save Kyle’s number</a></div>

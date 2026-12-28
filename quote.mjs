@@ -207,7 +207,7 @@ function showYou(){
 }
 form.oninput=()=>{el("youProblem").textContent="";showYou()};
 el("textInstead").onclick=()=>setTimeout(()=>show("price"),900);
-const request=()=>leadPayload({name:el("name").value,phone:el("phone").value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:quote(),choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}});
+const originalRequest=()=>leadPayload({name:el("name").value,phone:el("phone").value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:quote(),choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}});
 let kyle=null;
 const keeper=kept=>leadKeeper(async body=>{
   const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -237,11 +237,56 @@ form.onsubmit=async e=>{
 
 // ---- 4. The pre-qualified quote and a day ----
 // Phones and Macs can open a text that is already written. Anything else gets it to copy.
-const phoneFirst=/Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),days=openDays();
-el("days").append(...days.map(d=>{const r=make("input",{type:"radio",name:"day",value:d.long});r.setAttribute("aria-label",d.long);r.onchange=booking;return make("label",{},r,d.short)}));
+const phoneFirst=/Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent),days=openDays(new Date(new Date().toLocaleString("en-US",{timeZone:"America/New_York"})),21);
+const availability="https://janelacrm.netlify.app/.netlify/functions/open-times";
+let slotChoices=[],accepted="",sending=false;
+function request(){
+ const payload=originalRequest();
+ if(accepted===JSON.stringify(payload))return {...payload,Notes:acceptedNote+"\n"+payload.Notes};
+ return payload;
+}
+let acceptedNote="";
+async function available(){
+ const res=await fetch(availability,{cache:"no-store",signal:AbortSignal.timeout(6000)});
+ if(!res.ok)throw Error();
+ return res.json();
+}
+const label=d=>new Date(d.date+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+function drawDays(rows){
+ slotChoices=rows.filter(d=>days.some(day=>day.long===label(d))).slice(0,6);
+ el("days").replaceChildren(...slotChoices.map(d=>{
+  const r=make("input",{type:"radio",name:"day",value:label(d)});
+  r.onchange=booking;
+  return make("label",{},r,label(d).split(",")[0].slice(0,3)+" "+Number(d.date.slice(-2)));
+ }));
+ el("dayBox").hidden=!slotChoices.length;
+ if(!slotChoices.length)el("reserveStatus").textContent="No recent openings to show. Text Kyle to arrange a time.";
+}
+available().then(drawDays).catch(()=>drawDays([]));
 for(const r of el("part").querySelectorAll("input"))r.onchange=booking;
 function booking(){
-  const day=document.querySelector("[name=day]:checked")?.value,part=document.querySelector("[name=part]:checked").value,q=quote();
+ const day=document.querySelector("[name=day]:checked")?.value,choice=slotChoices.find(d=>label(d)===day);
+ const [am,pm]=el("part").querySelectorAll("input");
+ am.disabled=!choice?.am;pm.disabled=!choice?.pm;
+ if(choice&&!choice.am)pm.checked=true;
+ if(choice&&!choice.pm)am.checked=true;
+ const part=document.querySelector("[name=part]:checked").value,q=quote();
+ el("reserve").hidden=!choice||!q.total;
+ if(choice)el("reserveStatus").textContent="Subject to approval and on-site inspection. Times are Eastern.";
+ el("reserve").onclick=async()=>{
+  if(sending||!choice)return;
+  sending=true;el("reserve").disabled=true;
+  const payload=originalRequest();
+  try{
+   const fresh=await available();
+   if(!fresh.some(d=>d.date===choice.date&&d[part==="morning"?"am":"pm"])||JSON.stringify(payload)!==JSON.stringify(originalRequest()))throw Error();
+   const note="Booking request · "+choice.date+" "+part+" Eastern · "+money(q.total)+" pre-inspection estimate accepted, pending approval";
+   if(!await kyle.send({...payload,Notes:note+"\n"+payload.Notes}))throw Error();
+   accepted=JSON.stringify(payload);acceptedNote=note;remember();
+   el("reserveStatus").textContent="Request received for "+day+" "+part+". Kyle will confirm by text. No need to send another message.";
+  }catch{el("reserveStatus").textContent="Couldn’t confirm the request. Text Kyle to check availability."}
+  finally{sending=false;el("reserve").disabled=false}
+ };
   const message=textToKyle({...work(),total:q.total,day:day&&day+" in the "+part}),b=el("book");
   el("part").hidden=!day;
   b.href=textLink(message);
