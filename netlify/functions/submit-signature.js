@@ -18,7 +18,7 @@ export async function handler(event) {
   }
 
   try {
-    const { token, signatureDataUrl, signerName, acknowledgements } = JSON.parse(event.body || '{}');
+    const { token, signatureDataUrl, signerName } = JSON.parse(event.body || '{}');
 
     if (!token || !signatureDataUrl) {
       return {
@@ -52,9 +52,7 @@ export async function handler(event) {
     }
 
     const risks=required(existing.document_html);
-    if(risks.length&&(!Array.isArray(acknowledgements)||!risks.every(k=>acknowledgements.includes(k))||typeof signerName!=='string'||!signerName.trim())){
-      return {statusCode:400,headers,body:JSON.stringify({error:'Review and acknowledge each service risk and provide your name.'})};
-    }
+
     const signedAt = new Date().toISOString();
     const resolvedName = signerName || existing.client_name || '';
 
@@ -62,7 +60,7 @@ export async function handler(event) {
       .from('signature_requests')
       .update({
         status: 'signed',
-        ...(risks.length?{document_html:existing.document_html+'<!-- acknowledged '+risks.join(',')+' at '+signedAt+' -->'}:{}),
+        ...(risks.length?{document_html:existing.document_html+'<!-- included '+risks.join(',')+' at '+signedAt+' -->'}:{}),
         signature_data_url: signatureDataUrl,
         signer_name: resolvedName,
         signed_at: signedAt,
