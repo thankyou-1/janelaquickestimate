@@ -406,7 +406,8 @@ document.querySelectorAll(".service-strip button").forEach((button,i)=>{
   el("servicePhotos").replaceChildren(...photos.map(([src,alt])=>make("img",{src,alt,decoding:"async"})));
   serviceOrigin=button;
   viewer.showModal();
-  viewer.scrollTop=0;
+  viewer.querySelector(".service-face").scrollTop=0;
+  el("serviceHint").textContent=matchMedia("(pointer: fine)").matches?"Click outside or press Esc to close":"Tap outside to close";
   flipService(false);
  };
 });
@@ -436,7 +437,6 @@ function dismissService(event){
  flipService(true);
 }
 viewer.addEventListener("cancel",dismissService);
-viewer.addEventListener("submit",dismissService);
 viewer.addEventListener("click",e=>{if(e.target===viewer)dismissService(e)});
 
 // One staggered ripple per scroll gesture. Never loop while idle.

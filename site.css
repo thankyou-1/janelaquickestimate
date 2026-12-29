@@ -137,19 +137,20 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
  .service-strip:has(button:hover) button:is(:has(+button:hover),button:hover+button) span{transform:scale(.98)}
  .service-strip:has(button:hover) button:hover span{transform:translateY(-5px) scale(1.07);box-shadow:0 10px 20px #0b2b4a33}
 }
-#serviceView{padding:0;border:none;border-radius:20px;width:min(88vw,760px);max-height:82dvh;overscroll-behavior:contain;background:#0b2b4a;color:white;position:fixed;margin:auto}
-#serviceView::backdrop{background:#061b30ad}
-#serviceView button{position:absolute;top:10px;right:10px;border:0;border-radius:50%;width:40px;height:40px;background:white;color:#0b2b4a;font-size:25px;cursor:pointer;z-index:1}
+#serviceView{padding:0;border:none;width:min(80vw,700px);background:transparent;color:white;position:fixed;margin:auto;overflow:visible}
+#serviceView::backdrop{background:#061b3070}
+.service-face{border-radius:20px;overflow:auto;max-height:72dvh;overscroll-behavior:contain;background:#0b2b4a;box-shadow:0 16px 48px #061b304d}
+#serviceHint{display:block;width:fit-content;margin:12px auto 0;padding:5px 13px;background:#061b30d9;color:white;border-radius:20px;font-size:13px;pointer-events:none}
 #servicePhotos{display:flex}
 #servicePhotos img{min-width:0;flex:1;width:100%;max-height:75dvh;object-fit:contain}
-.service-copy{padding:28px 52px 24px 22px;background:#0b2b4ae6}
+.service-copy{padding:24px 22px;background:#0b2b4ae6}
 .service-copy p{margin:8px 0 0;color:white;line-height:1.4}
 #servicePhotos:not(:empty)+.service-copy{position:absolute;bottom:12px;left:12px;max-width:min(420px,90%);padding:14px;border-radius:12px;font-size:15px}
 @media(max-width:540px),(max-height:540px){#servicePhotos:not(:empty)+.service-copy{position:static;max-width:none}}
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 22px}
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy::after{content:"AI-aligned comparison from Janela job photos";display:block;margin-top:7px;font-size:12px;color:#c2d9e9}
 #serviceView:has(img[src="/driveway.jpg"]){max-width:440px}
-#servicePhotos img[src="/driveway.jpg"]{height:min(42dvh,102vw,475px);object-fit:cover;object-position:center 52%}
+#servicePhotos img[src="/driveway.jpg"]{height:min(36dvh,96vw,475px);object-fit:cover;object-position:center 52%}
 #servicePhotos:has(img[src="/driveway.jpg"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 20px}
 
 #servicePhotos img[src="/house-wash.png"]{aspect-ratio:3/2;max-height:48dvh}
@@ -158,9 +159,9 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
  #serviceView .service-copy p{font-size:14px}
 }
 @media(max-height:480px) and (orientation:landscape){
- #serviceView[open]:has(img){display:grid;grid-template-columns:45% 55%;max-width:660px}
- #serviceView form{position:absolute;right:0;top:0}
- #serviceView #servicePhotos img{height:74dvh;max-height:74dvh}
- #serviceView .service-copy h2{padding-right:35px;font-size:20px}
+ #serviceView[open]:has(img){max-width:660px}
+ .service-face:has(img){display:grid;grid-template-columns:45% 55%}
+ #serviceView #servicePhotos img{height:68dvh;max-height:68dvh}
+ #serviceView .service-copy h2{font-size:20px}
  #serviceView .service-copy p{font-size:14px}
 }
