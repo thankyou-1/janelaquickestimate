@@ -91,3 +91,13 @@ test("no photo of a customer's home is ever loaded",async()=>{
   const {readFile,readdir}=await import("node:fs/promises"),root=new URL("../",import.meta.url);
   for(const f of ["index.html","quote.mjs",...(await readdir(new URL("home/",root))).map(n=>"home/"+n)])assert.doesNotMatch(await readFile(new URL(f,root),"utf8"),/World_Imagery|homePhoto/,f);
 });
+
+test("typical range stays inside full scenarios and includes the regular quote",async()=>{
+ const {typicalRange}=await import("../estimate.mjs");
+ for(const siding of ["Vinyl","Brick","Wood"])for(const sqft of [800,2000,3500,5000]){
+  const q=estimate(sizeFacts("medium",sqft),{on:["windows","house"],siding});
+  const {low,high}=typicalRange(q);
+  assert.ok(q.low<=low&&low<=q.base&&q.base<=high&&high<=q.high);
+  assert.ok(high<low*1.35);
+ }
+});

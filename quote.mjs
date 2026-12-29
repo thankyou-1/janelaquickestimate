@@ -1,4 +1,4 @@
-import {DISCOUNT,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,sizeFacts,sizeOf,textLink,textToKyle,withStories} from "./estimate.mjs";
+import {typicalRange,DISCOUNT,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,sizeFacts,sizeOf,textLink,textToKyle,withStories} from "./estimate.mjs";
 import {addressHere,findPlace,searchAddresses,startsLikeHouse} from "./home/address.mjs";
 import {homeFacts,lookupHome} from "./home/lookup.mjs";
 import {measurePaving} from "./home/measure.mjs";
@@ -87,7 +87,7 @@ el("here").onclick=()=>{
   b.disabled=true;b.textContent="Finding you";
   navigator.geolocation.getCurrentPosition(async({coords})=>{
     const row=await addressHere({lat:coords.latitude,lng:coords.longitude}).catch(()=>null);
-    if(!row||!startsLikeHouse(row.label))return done("I couldn’t tell which house is yours. Type your address instead.");
+    if(!row||!startsLikeHouse(row.label))return done("We couldn’t tell which house is yours. Type your address instead.");
     done("");pick(row);
   },()=>done("Your phone didn’t share a location. Type your address instead."),{enableHighAccuracy:true,timeout:9000,maximumAge:60000});
 };
@@ -163,8 +163,8 @@ function showHome(){
   if(f)for(const [i,id] of Object.keys(SIZES).entries())el("sizeChips").children[i].setAttribute("aria-pressed",String(id===sizeOf(f.sqft)));
   el("priced").hidden=!f;
   const far=state.place?.lat&&milesAway(state.place)>40;
-  const note=!f&&state.lost?"I couldn’t look up the size. Pick the closest and you’ll still get a price.":!f&&state.slow?"The lookup is slow today. Pick a size to keep going.":
-    unsure?"I’m not certain I matched the right house. Tap the size that’s closest to yours.":far?"You’re a little outside our usual area. Send it anyway and Kyle will tell you if we can make the trip.":"";
+  const note=!f&&state.lost?"We couldn’t look up the size. Pick the closest and you’ll still get a price.":!f&&state.slow?"The lookup is slow today. Pick a size to keep going.":
+    unsure?"Please check the home size. Tap the size that’s closest to yours.":far?"You’re a little outside our usual area. Send it anyway and we’ll let you know if we can make the trip.":"";
   el("homeNote").textContent=note;el("homeNote").hidden=!note;
   el("drawing").toggleAttribute("hidden",!f);
   if(!f)return;
@@ -196,7 +196,9 @@ function clean(){
 }
 function totals(){
   const q=quote();
-  el("range").textContent=q.jobs.length?rangeText(q):"Pick at least one";
+  el("range").textContent=q.jobs.length?rangeText(typicalRange(q)):"Pick at least one";
+  el("variation").hidden=!q.jobs.length;
+  el("variationText").textContent="The wider estimate is "+rangeText(q)+" before the discount. Buildup, access and measurements can change the price."+(q.guessed.length?" Check these estimates for a closer price — "+q.guessed.join(", ")+".":"");
   el("off").textContent=q.jobs.length?`then $${DISCOUNT} off`:"";
   el("toYou").disabled=!q.jobs.length;
 }
@@ -228,7 +230,7 @@ const form=el("you"),when=()=>form.elements.when.value;
 const work=()=>({jobs:quote().jobs,address:state.place?[state.place.street,state.place.city].filter(Boolean).join(", ")||state.place.label:el("where").value.trim(),name:el("name").value});
 function showYou(){
   el("whereBox").hidden=!!state.place;
-  const {low,high}=quote();
+  const {low,high}=typicalRange(quote());
   el("textInstead").hidden=!phoneFirst;
   el("textInstead").href=textLink(textToKyle({...work(),low,high}));
 }
@@ -246,7 +248,7 @@ async function tellKyle(){
   if(!asked||!state.facts||!quote().jobs.length)return;
   el("sendProblem").textContent="";
   const ok=await kyle.send(request());
-  if(!ok)el("sendProblem").textContent=(kyle.kept().lead?"Your latest changes":"Your details")+" didn’t reach Kyle. Tap the green button to text them instead.";
+  if(!ok)el("sendProblem").textContent=(kyle.kept().lead?"Your latest changes":"Your details")+" didn’t reach us. Tap the green button to text them instead.";
   remember();
   if(step==="price")showPrice();
 }
@@ -258,7 +260,7 @@ form.onsubmit=async e=>{
   el("show").disabled=true;el("show").textContent="One moment";asked=true;
   // The price never waits long on the connection.
   await Promise.race([tellKyle(),pause(2500)]);
-  el("show").disabled=false;el("show").textContent="Show my pre‑qualified quote";
+  el("show").disabled=false;el("show").textContent="Show my detailed estimate";
   show("price");
 };
 
@@ -287,7 +289,7 @@ function drawDays(rows){
   return make("label",{},r,label(d).split(",")[0].slice(0,3)+" "+Number(d.date.slice(-2)));
  }));
  el("dayBox").hidden=!slotChoices.length;
- if(!slotChoices.length)el("reserveStatus").textContent="No recent openings to show. Text Kyle to arrange a time.";
+ if(!slotChoices.length)el("reserveStatus").textContent="No recent openings to show. Text us to arrange a time.";
 }
 available().then(drawDays).catch(()=>drawDays([]));
 for(const r of el("part").querySelectorAll("input"))r.onchange=booking;
@@ -310,22 +312,22 @@ function booking(){
    const note="Booking request · "+choice.date+" "+part+" Eastern · "+money(q.total)+" pre-inspection estimate accepted, pending approval";
    if(!await kyle.send({...payload,Notes:note+"\n"+payload.Notes}))throw Error();
    accepted=JSON.stringify(payload);acceptedNote=note;remember();
-   el("reserveStatus").textContent="Request received for "+day+" "+part+". Kyle will confirm by text. No need to send another message.";
-  }catch{el("reserveStatus").textContent="Couldn’t confirm the request. Text Kyle to check availability."}
+   el("reserveStatus").textContent="Request received for "+day+" "+part+". We’ll confirm by text. No need to send another message.";
+  }catch{el("reserveStatus").textContent="Couldn’t confirm the request. Text us to check availability."}
   finally{sending=false;el("reserve").disabled=false}
  };
   const message=textToKyle({...work(),total:q.total,day:day&&day+" in the "+part}),b=el("book");
   el("part").hidden=!day;
   b.href=textLink(message);
-  b.textContent=phoneFirst?day?`Text Kyle for ${day.split(",")[0]} ${part}`:"Text Kyle to set it up":"Copy my message for Kyle";
+  b.textContent=phoneFirst?day?`Text us for ${day.split(",")[0]} ${part}`:"Text us to set it up":"Copy my message";
   b.onclick=phoneFirst?null:async e=>{e.preventDefault();await navigator.clipboard?.writeText(message).catch(()=>{});b.textContent="Copied. Send it to 229-507-2689"};
 }
 function showPrice(){
   if(!state.facts)return;
   const q=quote(),first=el("name").value.trim().split(/\s+/)[0];
-  el("priceTitle").textContent=first?first+", here’s your pre‑qualified quote":"Here’s your pre‑qualified quote";
+  el("priceTitle").textContent=first?first+", here’s your detailed estimate":"Here’s your detailed estimate";
   el("total").textContent=money(q.total);
-  el("totalNote").textContent=`with your $${DISCOUNT} off`+(asked&&kyle.has(request())?". Kyle has it too.":"");
+  el("totalNote").textContent=`with your $${DISCOUNT} off`+(asked&&kyle.has(request())?". We’ve received your estimate.":"");
   const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);
   el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?(state.inside?", inside and out":", outside")+({some:", some French panes",all:", French panes"}[state.french]||"")+(j.upstairs?`, ${j.upstairs} upstairs`:""):j.id==="house"&&state.facts.stories>1?`, ${state.facts.stories} stories`:""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
   document.querySelector("#price .total").before(el("drawing"));el("drawing").removeAttribute("hidden");clean();
@@ -386,3 +388,23 @@ if(last){
 }else history.replaceState({step:"find"},"");
 addEventListener("pagehide",remember);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)remember()});
+
+// Each service can show one comparison image or a before/after pair.
+const examples=[
+ ["House wash","A gentle wash lifts algae and grime from siding, brightening the exterior without high pressure.",[]],
+ ["Window cleaning","We remove dirt and streaks from the glass for clearer views. Choose exterior only or both sides.",[]],
+ ["Driveway cleaning","We clean concrete evenly to lift surface dirt and algae and brighten the approach to your home.",[]],
+ ["Gutter cleaning","We clear leaves and debris so rainwater can flow through your gutters and away from the house.",[]]
+];
+const viewer=el("serviceView");
+document.querySelectorAll(".service-strip button").forEach((button,i)=>{
+ button.setAttribute("aria-haspopup","dialog");
+ button.onclick=()=>{
+  const [title,description,photos]=examples[i];
+  el("serviceTitle").textContent=title;
+  viewer.querySelector("p").textContent=description;
+  el("servicePhotos").replaceChildren(...photos.map(([src,alt])=>make("img",{src,alt})));
+  viewer.showModal();
+ };
+});
+viewer.addEventListener("click",e=>{if(e.target===viewer)viewer.close()});

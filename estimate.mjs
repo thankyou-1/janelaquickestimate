@@ -103,3 +103,9 @@ export function openDays(from=new Date(),count=6){
 export const phoneOk=text=>/^1?[2-9]\d{2}[2-9]\d{6}$/.test(String(text||"").replace(/\D/g,""));
 const TOWNS=[[30.8327,-83.2785],[30.8366,-83.9788],[30.9913,-83.3729],[30.7849,-83.5599]];
 export const milesAway=({lat,lng})=>Math.min(...TOWNS.map(([a,b])=>Math.hypot((lat-a)*69,(lng-b)*69*Math.cos(a*Math.PI/180))));
+
+// Planning band for the selected scope. Keep the full scenario range and quote intact.
+export function typicalRange({base,low,high}){
+  const margin=Math.round(base/100)*10;
+  return {low:Math.max(low,base-margin),high:Math.min(high,base+margin)};
+}

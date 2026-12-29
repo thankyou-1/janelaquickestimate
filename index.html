@@ -23,7 +23,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
 <body id="top">
 <header class="mast"><div class="wide">
   <a class="logo" href="#top"><img src="/logo.webp" width="420" height="280" alt="Janela Enterprise home"></a>
-  <nav aria-label="Main"><a href="#work">Our work</a><a href="tel:2295072689">Call Kyle</a><a class="btn small" id="mastPrice" href="#estimator">See my price</a></nav>
+  <nav aria-label="Main"><a href="#work">Our work</a><a href="tel:2295072689">Call us</a><a class="btn small" id="mastPrice" href="#estimator">See my price</a></nav>
 </div></header>
 
 <main>
@@ -44,7 +44,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
       <button class="btn" id="go">Show my price</button>
       <p class="problem" id="findProblem" role="alert"></p>
       <div class="or"><button type="button" class="link" id="here">I’m home, use my location</button><button type="button" class="link" id="noAddress">Pick a home size instead</button></div>
-      <small>We only use your address to work out the size of your home. Nothing goes to Kyle until you send it.</small>
+      <small>We use your address to look up your home’s size and estimate the cost of cleaning.</small>
     </form>
 
     <!-- 2. Your home and the range -->
@@ -119,8 +119,9 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
             <small>Sizes come from public county, Census, NOAA, Army Corps of Engineers and Microsoft map data. Address search by Esri.</small>
           </div>
         </details>
-        <div class="buy"><div class="range" aria-live="polite"><strong id="range"></strong><span id="off"></span></div><button type="button" class="btn" id="toYou">Get my pre‑qualified quote</button></div>
-        <small class="center">This range is an estimate, not a final price.</small>
+        <div class="buy"><div class="range" aria-live="polite"><strong id="range"></strong><span id="off"></span></div><button type="button" class="btn" id="toYou">Get my detailed estimate</button></div>
+        <small class="center">Estimated for typical buildup and access.</small>
+        <details id="variation"><summary>What could change the price?</summary><p id="variationText"></p></details>
       </div>
     </section>
 
@@ -128,44 +129,52 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
     <form class="step" id="you" hidden>
       <button type="button" class="back" data-to="home">‹ Back</button>
       <h2 tabindex="-1">Who is this quote for?</h2>
-      <p id="youWhy">Next is your pre‑qualified quote: a price for each job, with your $50 off.</p>
+      <p id="youWhy">See each service price and your total with $50 off.</p>
       <label>Your name<input id="name" name="name" required autocomplete="name" maxlength="100"></label>
       <label>Mobile number<input id="phone" name="phone" type="tel" required autocomplete="tel" maxlength="35"></label>
       <label id="whereBox" hidden>Address <span class="soft">(optional)</span><input id="where" autocomplete="street-address" maxlength="200"></label>
       <fieldset><legend>When would you like it done? <span>(optional)</span></legend>
         <div class="chips three" id="when"><label><input type="radio" name="when" value="This week">This week</label><label><input type="radio" name="when" value="Next week">Next week</label><label><input type="radio" name="when" value="Just looking">Just looking</label></div></fieldset>
-      <details id="noteBox"><summary>Add a note for Kyle</summary><textarea id="note" rows="2" maxlength="500" aria-label="Note for Kyle" placeholder="Gutters, screens, a gate code, anything"></textarea></details>
+      <details id="noteBox"><summary>Add a note for us</summary><textarea id="note" rows="2" maxlength="500" aria-label="Note for us" placeholder="Gutters, screens, a gate code, anything"></textarea></details>
       <p class="problem" id="youProblem" role="alert"></p>
-      <button class="btn" id="show">Show my pre‑qualified quote</button>
-      <a class="link" id="textInstead">Rather not type? Text it to Kyle</a>
+      <button class="btn" id="show">Show my detailed estimate</button>
+      <a class="link" id="textInstead">Prefer to text? Send us your estimate</a>
       <small>By providing your phone number, you agree to receive service-related text messages from Janela Enterprise LLC including appointment confirmations, reminders, and follow-ups. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy-policy.html">Privacy</a></small>
     </form>
 
     <!-- 4. The pre-qualified quote and a day -->
     <section class="step" id="price" hidden>
       <button type="button" class="back" data-to="home">‹ Change something</button>
-      <h2 id="priceTitle" tabindex="-1">Your pre‑qualified quote</h2>
+      <h2 id="priceTitle" tabindex="-1">Your detailed estimate</h2>
       <p class="problem" id="sendProblem" role="alert"></p>
       <div class="total"><strong id="total"></strong><span id="totalNote"></span></div>
-      <p class="note"><strong>This is not the final price.</strong> Kyle may need to adjust it for the scope of the work or anything that turns up around the house. You’ll agree on the price before work starts.</p>
+      <p class="note">We’ll check the scope and agree on a final price with you before work begins.</p>
       <ul class="lines" id="lines"></ul>
       <fieldset id="dayBox"><legend>Pick a day that works for you</legend>
         <div class="days" id="days"></div>
         <div class="chips two" id="part"><label><input type="radio" name="part" value="morning" checked>Morning</label><label><input type="radio" name="part" value="afternoon">Afternoon</label></div></fieldset>
       <button type="button" id="reserve" class="btn" hidden>Accept pre-inspection estimate and request visit</button>
-      <p id="reserveStatus" role="status">Requests need Kyle’s approval. Your price is subject to inspection.</p>
+      <p id="reserveStatus" role="status">We’ll confirm availability by text.</p>
       <a class="btn go" id="book"></a>
-      <small class="center">Your text is already written. Kyle replies to confirm the day and go over the price. You pay when the job is done.</small>
-      <div class="or"><a class="link" href="tel:2295072689">Call 229-507-2689</a><a class="link" id="save" download="Kyle-Janela.vcf">Save Kyle’s number</a></div>
+      <small class="center">Review the message before sending. Payment is due after the work is done.</small>
+      <div class="or"><a class="link" href="tel:2295072689">Call 229-507-2689</a><a class="link" id="save" download="Janela.vcf">Save our number</a></div>
     </section>
   </div>
 
   <div class="under">
-    <ul class="facts"><li>$50 seasonal discount, taken off for you</li><li>Pay when the job is done</li><li>Kyle, the owner, confirms every price</li><li>Valdosta, Thomasville, Hahira and Quitman</li></ul>
+    <ul class="facts"><li>$50 seasonal discount, taken off for you</li><li>Pay when the job is done</li><li>Valdosta, Thomasville, Hahira and Quitman</li></ul>
     <img class="art" src="/home.svg" width="720" height="480" alt="">
   </div>
 </div></section>
 
+<div class="wide service-strip" role="group" aria-label="Explore our services">
+  <button type="button">House<br>wash</button><button type="button">Window<br>cleaning</button><button type="button">Driveway<br>cleaning</button><button type="button">Gutter<br>cleaning</button>
+</div>
+<dialog id="serviceView" aria-labelledby="serviceTitle">
+  <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+  <div id="servicePhotos"></div>
+  <div class="service-copy"><h2 id="serviceTitle"></h2><p></p></div>
+</dialog>
 <section class="said" id="said" hidden><div class="wide"><h2>What customers say</h2><div class="quotes" id="quotes"></div></div></section>
 
 <section class="work" id="work"><div class="wide">
@@ -181,14 +190,14 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
 
 <section class="faq"><div class="wide narrow">
   <h2>Good to know</h2>
-  <details><summary>Is this the final price?</summary><p>No. It’s a pre‑qualified quote based on the size of your home. Kyle checks the real size, condition and access, and may need to adjust the price for the scope of the work. You’ll know before work starts.</p></details>
+  <details><summary>Is this the final price?</summary><p>Your estimate is based on the property details and services you select. We’ll confirm the price with you after checking the condition and access.</p></details>
   <details><summary>Do I need to be home?</summary><p>Not necessarily. As long as we can get to the areas being cleaned and reach you if something comes up, most jobs can be done while you’re away.</p></details>
   <details><summary>How long does it take?</summary><p>Most jobs take 1 to 3 hours, depending on the size of your home and what you’re having cleaned.</p></details>
   <details><summary>Is it safe for my plants and pets?</summary><p>Yes. We use soft wash solutions that are safe for landscaping, pets and surrounding surfaces. We rinse plants before and after and keep runoff to a minimum.</p></details>
   <details><summary>What if it rains?</summary><p>Light rain doesn’t always stop us. If it’s bad enough to reschedule, we’ll reach out ahead of time and find a new day.</p></details>
   <details><summary>How do I pay?</summary><p>Cash, check or any major card, once the job is done unless we’ve arranged something else.</p></details>
-  <details><summary>Can you come back regularly?</summary><p>Yes. Many customers are on a quarterly, twice a year or yearly schedule. Tell Kyle what suits you.</p></details>
-  <details><summary>Is it for a business?</summary><p>We clean storefronts and offices too. <a href="sms:+12295072689">Text Kyle</a> the address and what you need.</p></details>
+  <details><summary>Can you come back regularly?</summary><p>Yes. Many customers are on a quarterly, twice a year or yearly schedule. Tell us what suits you.</p></details>
+  <details><summary>Is it for a business?</summary><p>We clean storefronts and offices too. <a href="sms:+12295072689">Text us</a> the address and what you need.</p></details>
 </div></section>
 </main>
 
