@@ -175,7 +175,9 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
 .review-nav{justify-content:center;margin:14px auto 0;font-size:14px}
 .review-nav button{background:white;border:1px solid #bdd6df;color:#144768;border-radius:50%;height:42px;width:42px;font-size:24px;cursor:pointer}
 #quotes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none;align-items:start}
-#quotes blockquote{flex:0 0 100%;min-width:0;overflow-wrap:anywhere;scroll-snap-align:start}
+#quotes .review-page{flex:0 0 100%;min-width:0;display:grid;gap:12px;scroll-snap-align:start;overflow-wrap:anywhere}
+@media(min-width:760px){#quotes .review-page{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:759px){#quotes blockquote{padding:14px;font-size:16px}#quotes cite{margin-top:6px}}
 #visitorChat{position:fixed;right:14px;bottom:calc(16px + var(--badge,0px) + env(safe-area-inset-bottom));z-index:25;font:15px/1.4 system-ui;color:#10314c}
 #visitorChat button{cursor:pointer;border:0;font:inherit;font-weight:650;padding:10px 14px;border-radius:20px;background:#056858;color:white}
 #visitorChat .launch{box-shadow:0 5px 18px #04274735}

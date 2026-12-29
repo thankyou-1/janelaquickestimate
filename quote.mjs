@@ -356,16 +356,27 @@ readReviews().then(rows=>{
   quotes(rows.map(review=>({review})));
 }).catch(()=>{});
 function quotes(list){
-  el("quotes").replaceChildren(...list.map(({review:r,label})=>{
-    const stars=make("b",{textContent:"★".repeat(r.rating)});stars.setAttribute("role","img");stars.setAttribute("aria-label",r.rating+" out of 5 stars");
-    return make("blockquote",{},stars,r.text,make("cite",{textContent:r.name+(label&&label!=="Janela customer"?" · "+label:"")}));
-  }));
+  const pages=[];
+  for(let i=0;i<list.length;i+=3){
+    // Keep the last page full even when the total isn't a multiple of three.
+    const start=Math.min(i,Math.max(0,list.length-3));
+    const page=make("div",{className:"review-page"});
+    page.dataset.start=start;
+    for(const {review:r,label} of list.slice(start,start+3)){
+      const stars=make("b",{textContent:"★".repeat(r.rating)});stars.setAttribute("role","img");stars.setAttribute("aria-label",r.rating+" out of 5 stars");
+      page.append(make("blockquote",{},stars,r.text,make("cite",{textContent:r.name+(label&&label!=="Janela customer"?" · "+label:"")})));
+    }
+    pages.push(page);
+  }
+  el("quotes").replaceChildren(...pages);
   el("said").hidden=!list.length;
   const track=el("quotes");
   track.scrollLeft=0;
+  track.onscroll=null;
+  if(!pages.length)return;
   const position=()=>Math.round(track.scrollLeft/track.clientWidth)||0;
   const move=step=>{
-    const index=(position()+step+list.length)%list.length;
+    const index=(position()+step+pages.length)%pages.length;
     track.scrollTo({left:index*track.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   };
   el("prevReview").onclick=()=>move(-1);
@@ -373,8 +384,13 @@ function quotes(list){
   track.onkeydown=e=>{
     if(["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();move(e.key==="ArrowRight"?1:-1)}
   };
-  el("reviewPosition").parentElement.hidden=list.length<2;
-  track.onscroll=()=>el("reviewPosition").textContent=(position()+1)+" / "+list.length;
+  el("reviewPosition").parentElement.hidden=pages.length<2;
+  track.onscroll=()=>{
+    const page=pages[position()];
+    if(!page)return;
+    const first=Number(page.dataset.start)+1;
+    el("reviewPosition").textContent=first+"–"+(first+page.childElementCount-1)+" of "+list.length;
+  };
   track.onscroll();
 }
 // Once the address is known, reviews from the closest neighbors go first.
