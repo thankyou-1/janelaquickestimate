@@ -24,7 +24,7 @@ async function calendar(){
  const current=++version
  chosen=null;flexible=false
  $('send').disabled=true
- $('send').textContent='Register & request visit'
+ $('send').textContent='Review request →'
  $('hint').textContent='Checking availability…'
  $('grid').replaceChildren()
  $('choice').textContent=''
@@ -35,7 +35,7 @@ async function calendar(){
  if(!days.length){
   flexible=true
   $('hint').textContent='No openings are showing right now. Register and we’ll text you to arrange a quote.'
-  $('send').textContent='Register & request a text'
+  $('send').textContent='Review request →'
   $('send').disabled=false
   return
  }
@@ -59,8 +59,18 @@ async function calendar(){
   }
  }
 }
+function step(i){
+ const section=['details','schedule','review']
+ section.forEach((id,n)=>$(id).hidden=n!==i)
+ $('status').textContent=''
+ $('progress').textContent='Step '+(i+1)+' of 3 · '+['Your details','Quote visit','Review'][i]
+ document.querySelector('progress').value=i+1
+ const heading=$(section[i]).querySelector('h1')
+ heading.tabIndex=-1;heading.focus();window.scrollTo(0,0)
+}
+$('change').onclick=()=>step(1)
 $('edit').onclick=()=>{
- version++;$('schedule').hidden=true;$('details').hidden=false;$('status').textContent=''
+ version++;step(0)
 }
 form.onsubmit=async e=>{
  e.preventDefault()
@@ -72,14 +82,18 @@ form.onsubmit=async e=>{
   if(!name.trim()||!address.trim()||!/^1?\d{10}$/.test(phone.replace(/\D/g,''))){
    status.textContent='Please check your name, address and 10-digit mobile number.';return
   }
-  $('details').hidden=true;$('schedule').hidden=false;window.scrollTo(0,0)
+  step(1)
   return calendar()
  }
  if(!flexible&&(!chosen||!part))return
- busy=true;$('schedule').disabled=true
+ if(!$('schedule').hidden){
+  $('summary').textContent=[service,chosen?label(chosen.date)+' · '+part+' (Eastern)':'Text me to arrange a date','',name,phone,address].join('\n')
+  step(2);return
+ }
+ busy=true;$('review').disabled=true
  try{
   if(chosen&&!(await openings()).some(d=>d.date===chosen.date&&d[part==='morning'?'am':'pm'])){
-   status.textContent='That window is no longer available. Please choose again.'
+   step(1);status.textContent='That window is no longer available. Please choose again.'
    await calendar();return
   }
   const when=chosen?chosen.date+' '+part+' Eastern':'Flexible · contact to arrange'
@@ -92,5 +106,5 @@ form.onsubmit=async e=>{
   $('receipt').textContent='We received your Janela Club registration and quote request'+(chosen?' for '+label(chosen.date)+' in the '+part:'')+'. Your visit is pending confirmation.'
   $('done').querySelector('h1').focus()
  }catch{status.textContent='We couldn’t confirm your request. Please check with Janela before submitting again.'}
- finally{busy=false;$('schedule').disabled=false}
+ finally{busy=false;$('review').disabled=false}
 }
