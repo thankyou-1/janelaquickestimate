@@ -394,7 +394,7 @@ const examples=[
  ["House wash","Look just below the vent. The dark streaks on the left are gone on the right after a gentle soft wash.",[["/house-wash.png","AI-aligned comparison of the same siding before washing on the left and after washing on the right."]]],
  ["Window cleaning","Notice how much clearer the leaves look through the clean window on the right.",[["/windows.png","Two adjacent windows with hazy glass on the left and a clearer view on the right."]]],
  ["Driveway cleaning","Follow the line down this walkway. We’ve cleaned the concrete on the right, while the darker strip on the left still shows the buildup. We use the same process on driveways and patios.",[["/driveway.jpg","Concrete walkway midway through cleaning, with dark buildup on the left and freshly cleaned concrete on the right."]]],
- ["Gutter cleaning","We clear leaves and debris so rainwater can flow through your gutters and away from the house.",[]]
+ ["Gutter cleaning","Clearing leaves and pine straw lets rainwater reach the open downspout.",[["/gutter-example.png","AI illustration of a partially cleared gutter with leaves at one end and an open drain at the other."]]]
 ];
 const viewer=el("serviceView");
 document.querySelectorAll(".service-strip button").forEach((button,i)=>{
