@@ -137,7 +137,7 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
  .service-strip:has(button:hover) button:is(:has(+button:hover),button:hover+button) span{transform:scale(.98)}
  .service-strip:has(button:hover) button:hover span{transform:translateY(-5px) scale(1.07);box-shadow:0 10px 20px #0b2b4a33}
 }
-#serviceView{padding:0;border:none;border-radius:20px;width:min(92vw,760px);background:#0b2b4a;color:white;position:fixed;margin:auto}
+#serviceView{padding:0;border:none;border-radius:20px;width:min(88vw,760px);max-height:82dvh;overscroll-behavior:contain;background:#0b2b4a;color:white;position:fixed;margin:auto}
 #serviceView::backdrop{background:#061b30ad}
 #serviceView button{position:absolute;top:10px;right:10px;border:0;border-radius:50%;width:40px;height:40px;background:white;color:#0b2b4a;font-size:25px;cursor:pointer;z-index:1}
 #servicePhotos{display:flex}
@@ -149,5 +149,18 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 22px}
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy::after{content:"AI-aligned comparison from Janela job photos";display:block;margin-top:7px;font-size:12px;color:#c2d9e9}
 #serviceView:has(img[src="/driveway.jpg"]){max-width:440px}
-#servicePhotos img[src="/driveway.jpg"]{max-height:60dvh;object-fit:cover;object-position:center 52%}
+#servicePhotos img[src="/driveway.jpg"]{height:min(42dvh,102vw,475px);object-fit:cover;object-position:center 52%}
 #servicePhotos:has(img[src="/driveway.jpg"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 20px}
+
+#servicePhotos img[src="/house-wash.png"]{aspect-ratio:3/2;max-height:48dvh}
+@media(max-width:540px){
+ #serviceView .service-copy h2{font-size:21px}
+ #serviceView .service-copy p{font-size:14px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #serviceView[open]:has(img){display:grid;grid-template-columns:45% 55%;max-width:660px}
+ #serviceView form{position:absolute;right:0;top:0}
+ #serviceView #servicePhotos img{height:74dvh;max-height:74dvh}
+ #serviceView .service-copy h2{padding-right:35px;font-size:20px}
+ #serviceView .service-copy p{font-size:14px}
+}

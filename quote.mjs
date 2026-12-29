@@ -403,11 +403,41 @@ document.querySelectorAll(".service-strip button").forEach((button,i)=>{
   const [title,description,photos]=examples[i];
   el("serviceTitle").textContent=title;
   viewer.querySelector("p").textContent=description;
-  el("servicePhotos").replaceChildren(...photos.map(([src,alt])=>make("img",{src,alt})));
+  el("servicePhotos").replaceChildren(...photos.map(([src,alt])=>make("img",{src,alt,decoding:"async"})));
+  serviceOrigin=button;
   viewer.showModal();
+  viewer.scrollTop=0;
+  flipService(false);
  };
 });
-viewer.addEventListener("click",e=>{if(e.target===viewer)viewer.close()});
+let serviceOrigin,serviceMotion,closingService=false;
+function flipService(closing){
+ serviceMotion?.cancel();
+ const finish=()=>{
+  if(closing)viewer.close();
+  closingService=false;
+ };
+ if(!viewer.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return finish();
+ const a=serviceOrigin.getBoundingClientRect(),b=viewer.getBoundingClientRect();
+ const x=a.left+a.width/2-b.left-b.width/2,y=a.top+a.height/2-b.top-b.height/2;
+ const turn=x<0?-1:1;
+ const frames=[
+  {opacity:0,transform:`translate(${x}px,${y}px) perspective(950px) rotateY(${turn*87}deg) rotateZ(${turn*8}deg) scale(${a.width/b.width},${a.height/b.height})`},
+  {opacity:1,transform:`translate(0px,0px) perspective(950px) rotateY(${-turn*3}deg) rotateZ(0deg) scale(1.015)`,offset:.8},
+  {opacity:1,transform:"none"}
+ ];
+ serviceMotion=viewer.animate(frames,{duration:closing?185:320,direction:closing?"reverse":"normal",easing:"cubic-bezier(.22,.65,.35,1)"});
+ serviceMotion.onfinish=finish;
+}
+function dismissService(event){
+ event.preventDefault();
+ if(closingService)return;
+ closingService=true;
+ flipService(true);
+}
+viewer.addEventListener("cancel",dismissService);
+viewer.addEventListener("submit",dismissService);
+viewer.addEventListener("click",e=>{if(e.target===viewer)dismissService(e)});
 
 // One staggered ripple per scroll gesture. Never loop while idle.
 const strip=document.querySelector(".service-strip");
