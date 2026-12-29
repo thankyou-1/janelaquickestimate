@@ -148,3 +148,6 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
 @media(max-width:540px),(max-height:540px){#servicePhotos:not(:empty)+.service-copy{position:static;max-width:none}}
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 22px}
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy::after{content:"AI-aligned comparison from Janela job photos";display:block;margin-top:7px;font-size:12px;color:#c2d9e9}
+#serviceView:has(img[src="/driveway.jpg"]){max-width:440px}
+#servicePhotos img[src="/driveway.jpg"]{max-height:60dvh;object-fit:cover;object-position:center 52%}
+#servicePhotos:has(img[src="/driveway.jpg"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 20px}

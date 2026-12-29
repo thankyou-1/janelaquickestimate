@@ -393,7 +393,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)remember()}
 const examples=[
  ["House wash","Look just below the vent. The dark streaks on the left are gone on the right after a gentle soft wash.",[["/house-wash.png","AI-aligned comparison of the same siding before washing on the left and after washing on the right."]]],
  ["Window cleaning","We remove dirt and streaks from the glass for clearer views. Choose exterior only or both sides.",[]],
- ["Driveway cleaning","We lift dark buildup from concrete driveways and walkways to reveal the lighter surface underneath.",[]],
+ ["Driveway cleaning","Follow the line down this walkway. We’ve cleaned the concrete on the right, while the darker strip on the left still shows the buildup. We use the same process on driveways and patios.",[["/driveway.jpg","Concrete walkway midway through cleaning, with dark buildup on the left and freshly cleaned concrete on the right."]]],
  ["Gutter cleaning","We clear leaves and debris so rainwater can flow through your gutters and away from the house.",[]]
 ];
 const viewer=el("serviceView");
