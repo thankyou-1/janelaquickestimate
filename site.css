@@ -167,3 +167,8 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
  #serviceView .service-copy h2{font-size:20px}
  #serviceView .service-copy p{font-size:14px}
 }
+#serviceView:has(img[src="/windows.png"]){max-width:min(460px,44dvh)}
+#servicePhotos img[src="/windows.png"]{aspect-ratio:1}
+#servicePhotos:has(img[src="/windows.png"])+.service-copy{position:static;max-width:none;border-radius:0;padding:14px 18px}
+#servicePhotos:has(img[src="/windows.png"])+.service-copy::after{content:"AI-enhanced Janela photo";display:block;margin-top:6px;font-size:12px;color:#c2d9e9}
+@media(max-height:480px) and (orientation:landscape){#serviceView:has(img[src="/windows.png"]){max-width:620px}}
