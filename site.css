@@ -140,7 +140,9 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
 #serviceView{padding:0;border:none;width:min(80vw,700px);background:transparent;color:white;position:fixed;margin:auto;overflow:visible}
 #serviceView::backdrop{background:#061b3070}
 .service-face{border-radius:20px;overflow:auto;max-height:72dvh;overscroll-behavior:contain;background:#0b2b4a;box-shadow:0 16px 48px #061b304d}
-#serviceHint{display:block;width:fit-content;margin:12px auto 0;padding:5px 13px;background:#061b30d9;color:white;border-radius:20px;font-size:13px;pointer-events:none}
+#serviceClose{position:absolute;z-index:1;right:9px;top:9px;border:0;border-radius:50%;width:40px;height:40px;background:#fffffff2;color:#0b2b4a;font:25px/1 system-ui;cursor:pointer;box-shadow:0 2px 8px #061b3033}
+#servicePhotos:empty+.service-copy h2{padding-right:32px}
+@media(max-height:480px) and (orientation:landscape){.service-copy h2{padding-right:38px}}
 #servicePhotos{display:flex}
 #servicePhotos img{min-width:0;flex:1;width:100%;max-height:75dvh;object-fit:contain}
 .service-copy{padding:24px 22px;background:#0b2b4ae6}

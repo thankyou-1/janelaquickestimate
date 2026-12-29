@@ -174,12 +174,12 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
   <button type="button"><span><svg aria-hidden="true" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M5 33 50 7l45 26v6L50 15 5 39zm8 6 37-20 37 20v24H76V38H24v25H13zm16 4h42v4H29zm0 7h42v4H29zm0 7h42v5H29zM24 66h24v10H15zm28 0h24l9 10H52zM12 79h36v16H0zm40 0h36l12 16H52z"/></svg>Driveway<br>cleaning</span></button>
   <button type="button"><span><svg aria-hidden="true" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M2 26 28 8 92 30H65L28 17 15 26zM3 34h94l-7 16H71v7l11 10v30H70V73L59 63V50H10zM22 55q-18 24 0 24t0-24M42 66q-13 19 0 19t0-19"/></svg>Gutter<br>cleaning</span></button>
 </div>
-<dialog id="serviceView" aria-labelledby="serviceTitle" aria-describedby="serviceHint">
+<dialog id="serviceView" aria-labelledby="serviceTitle">
   <div class="service-face">
+  <button type="button" id="serviceClose" aria-label="Close" autofocus>×</button>
   <div id="servicePhotos"></div>
   <div class="service-copy"><h2 id="serviceTitle"></h2><p></p></div>
   </div>
-  <small id="serviceHint">Tap outside to close</small>
 </dialog>
 <section class="said" id="said" hidden><div class="wide"><h2>What customers say</h2><div class="quotes" id="quotes"></div></div></section>
 
