@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join Janela Club · Request a quote</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#eff6fb;color:#143450;font:16px/1.5 system-ui}main{max-width:540px;margin:3vh auto;padding:22px;background:white;border-radius:22px;box-shadow:0 14px 50px #12345210}a{color:#1257ba}h1{letter-spacing:-.04em;margin:14px 0 0}p{margin:6px 0 16px}label,legend{font-weight:650}input,select,button{width:100%;font:inherit;padding:11px;border-radius:11px;border:1px solid #bad0df;background:white;color:inherit;margin:4px 0 12px}button{background:#105ad6;color:white;font-weight:650;border:none;cursor:pointer}button:disabled{opacity:.5;cursor:default}fieldset{border:0;padding:0;margin:0;min-width:0}#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;align-items:center}#grid button{padding:8px 0;margin:0;background:#e5f2ff;color:#1055ab}#grid b{grid-column:1/-1;text-align:left;margin-top:10px}#grid span{font-size:14px;color:#697f93}#grid button[aria-pressed=true]{background:#105ad6;color:white}#parts{display:flex;gap:10px;margin:12px 0}#parts label{flex:1;background:#eff6fb;border-radius:12px;padding:10px 5px;text-align:center}#parts input{width:auto;margin:0 5px 0 0}#parts label:has(:disabled){opacity:.45}small{display:block;color:#476179}#status{color:#973b1c}li{margin:10px 0}summary{cursor:pointer;font-weight:650}
+</style></head><body><main>
+<a href="/">← Janela</a>
+<form id="join" autocomplete="on" method="post">
+<fieldset id="details"><h1>Join Janela Club</h1><p>Free to join. Get priority booking and earn up to 15% off future cleanings.</p>
+<label>Full name<input name="name" autocomplete="name" required maxlength="100"></label>
+<label>Mobile number<input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+<label>Service address<input name="address" autocomplete="street-address" placeholder="Street address and city" required maxlength="180"></label>
+<label>What needs cleaning?<select name="service" required><option value="">Choose a service</option><option>Window Cleaning</option><option>House Washing</option><option>Gutter Cleaning</option><option>Driveway Cleaning</option><option>Roof Cleaning</option><option>Multiple services</option></select></label>
+<button>Choose a quote visit →</button><small>You’ll review the price and schedule before agreeing to recurring service.</small></fieldset>
+<fieldset id="schedule" hidden><h1>Request a quote visit</h1><p>Pick a day and a time of day. We’ll confirm the date and arrival time by text.</p>
+<small id="hint">Checking availability…</small><div id="grid"></div>
+<div id="parts"><label><input type="radio" name="part" value="morning" disabled>Morning</label><label><input type="radio" name="part" value="afternoon" disabled>Afternoon</label></div>
+<p id="choice" aria-live="polite"></p>
+<button id="send" disabled>Register &amp; request visit</button>
+<button type="button" id="edit" style="background:white;color:#1257ba">Edit my details</button>
+<small>All times Eastern. This request is subject to approval. No payment or recurring commitment.</small></fieldset>
+<p id="status" role="status"></p>
+</form>
+<section id="done" hidden><h1 tabindex="-1">You’re on the list!</h1><p id="receipt"></p>
+<h2>What happens next?</h2><ol><li>We’ll text you to confirm your quote visit.</li><li>After your first cleaning, open your personal Janela Club invitation. Review your rates and schedule, then tap <strong>Agree &amp; join Janela Club</strong> to activate your perks.</li><li>Save your personal Club card to your home screen for quick access to upcoming visits and rewards.</li></ol>
+<details><summary>How to save your Club card</summary><p><b>iPhone</b> · Open your invitation in Safari. Tap Share → Add to Home Screen → Add.</p><p><b>Android</b> · Open your invitation in Chrome. Tap ⋮ → Add to Home screen, then confirm.</p><p>Open the saved card to turn on reminders if you’d like them.</p></details></section>
+<script type="module" src="/club.mjs"></script></main></body></html>
