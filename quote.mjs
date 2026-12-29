@@ -391,9 +391,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)remember()}
 
 // Each service can show one comparison image or a before/after pair.
 const examples=[
- ["House wash","A gentle wash lifts algae and grime from siding, brightening the exterior without high pressure.",[]],
+ ["House wash","Look just below the vent. The dark streaks on the left are gone on the right after a gentle soft wash.",[["/house-wash.png","AI-aligned comparison of the same siding before washing on the left and after washing on the right."]]],
  ["Window cleaning","We remove dirt and streaks from the glass for clearer views. Choose exterior only or both sides.",[]],
- ["Driveway cleaning","We clean concrete evenly to lift surface dirt and algae and brighten the approach to your home.",[]],
+ ["Driveway cleaning","We lift dark buildup from concrete driveways and walkways to reveal the lighter surface underneath.",[]],
  ["Gutter cleaning","We clear leaves and debris so rainwater can flow through your gutters and away from the house.",[]]
 ];
 const viewer=el("serviceView");
