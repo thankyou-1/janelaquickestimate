@@ -150,7 +150,6 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
 #servicePhotos:not(:empty)+.service-copy{position:absolute;bottom:12px;left:12px;max-width:min(420px,90%);padding:14px;border-radius:12px;font-size:15px}
 @media(max-width:540px),(max-height:540px){#servicePhotos:not(:empty)+.service-copy{position:static;max-width:none}}
 #servicePhotos:has(img[src="/house-wash.png"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 22px}
-#servicePhotos:has(img[src="/house-wash.png"])+.service-copy::after{content:"AI-aligned comparison from Janela job photos";display:block;margin-top:7px;font-size:12px;color:#c2d9e9}
 #serviceView:has(img[src="/driveway.jpg"]){max-width:440px}
 #servicePhotos img[src="/driveway.jpg"]{height:min(36dvh,96vw,475px);object-fit:cover;object-position:center 52%}
 #servicePhotos:has(img[src="/driveway.jpg"])+.service-copy{position:static;max-width:none;border-radius:0;padding:16px 20px}
@@ -170,5 +169,34 @@ textarea{margin-top:6px;resize:vertical;line-height:1.45}.tick{display:flex;gap:
 #serviceView:has(img:is([src="/windows.png"],[src="/gutter-example.png"])){max-width:min(460px,44dvh)}
 #servicePhotos img:is([src="/windows.png"],[src="/gutter-example.png"]){aspect-ratio:1}
 #servicePhotos:has(img:is([src="/windows.png"],[src="/gutter-example.png"]))+.service-copy{position:static;max-width:none;border-radius:0;padding:14px 18px}
-#servicePhotos:has(img[src="/windows.png"])+.service-copy::after{content:"AI-enhanced Janela photo";display:block;margin-top:6px;font-size:12px;color:#c2d9e9}
 @media(max-height:480px) and (orientation:landscape){#serviceView:has(img:is([src="/windows.png"],[src="/gutter-example.png"])){max-width:620px}}
+.review-head,.review-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#rating{display:block;margin-top:6px;color:#126458}
+.review-nav{justify-content:center;margin:14px auto 0;font-size:14px}
+.review-nav button{background:white;border:1px solid #bdd6df;color:#144768;border-radius:50%;height:42px;width:42px;font-size:24px;cursor:pointer}
+#quotes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none;align-items:start}
+#quotes blockquote{flex:0 0 100%;min-width:0;overflow-wrap:anywhere;scroll-snap-align:start}
+#visitorChat{position:fixed;right:14px;bottom:calc(16px + var(--badge,0px) + env(safe-area-inset-bottom));z-index:25;font:15px/1.4 system-ui;color:#10314c}
+#visitorChat button{cursor:pointer;border:0;font:inherit;font-weight:650;padding:10px 14px;border-radius:20px;background:#056858;color:white}
+#visitorChat .launch{box-shadow:0 5px 18px #04274735}
+#chatPanel{width:min(355px,92vw);display:flex;flex-direction:column;max-height:min(78dvh,calc(100dvh - var(--badge,0px) - 40px));border-radius:20px;background:white;box-shadow:0 10px 50px #07233e40;overflow:hidden;border:1px solid #c7dce5}
+#chatPanel header{display:flex;align-items:center;background:#0b2b4a;color:white;padding:6px 12px;position:static}
+#chatPanel header strong{margin-right:auto}
+#chatPanel header button{background:none;font-size:14px;padding:10px}
+#chatPanel .log{overflow:auto;padding:12px;overscroll-behavior:contain}
+#chatPanel p{background:#eef4f8;padding:10px 12px;border-radius:14px;margin:5px 20px 5px 0;overflow-wrap:anywhere}
+#chatPanel b{display:block;font-size:12px}
+#chatPanel .visitor{background:#d9f4eb;margin:5px 0 5px 20px}
+#chatPanel form{display:flex;gap:6px;padding:10px}
+#chatPanel input{flex:1;min-width:0;font-size:16px;padding:10px;border-radius:14px;border:1px solid #bdd2dd}
+#chatPanel small{padding:5px 14px 10px;font-size:12px}
+#chatPanel .typing{padding-left:20px}
+#chatPanel i{display:inline-block;border-radius:50%;background:#056858;width:6px;height:6px;margin:2px}
+@media(prefers-reduced-motion:no-preference){
+ #chatPanel i{animation:typing .85s infinite alternate}
+ #chatPanel i+i{animation-delay:.2s}
+ #chatPanel i:last-child{animation-delay:.4s}
+ @keyframes typing{to{opacity:.3;transform:translateY(-4px)}}
+}
+footer{padding-bottom:90px}
+body:has(#home:not([hidden]) #priced:not([hidden])) #visitorChat:has(#chatPanel[hidden]){bottom:calc(150px + var(--badge,0px) + env(safe-area-inset-bottom))}

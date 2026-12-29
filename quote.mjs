@@ -349,7 +349,11 @@ try{
 // Only reviews customers really sent in.
 readReviews().then(rows=>{
   window.janelaPublicReviews=rows;dispatchEvent(new CustomEvent("public-feedback",{detail:rows}));
-  quotes(rows.slice(0,6).map(review=>({review})));
+  if(rows.length){
+    const avg=rows.reduce((sum,r)=>sum+r.rating,0)/rows.length;
+    el("rating").textContent=(avg<5?Math.min(4.9,avg):5).toFixed(1)+" out of 5 · "+rows.length+(rows.length===1?" review":" reviews");
+  }
+  quotes(rows.map(review=>({review})));
 }).catch(()=>{});
 function quotes(list){
   el("quotes").replaceChildren(...list.map(({review:r,label})=>{
@@ -357,13 +361,29 @@ function quotes(list){
     return make("blockquote",{},stars,r.text,make("cite",{textContent:r.name+(label&&label!=="Janela customer"?" · "+label:"")}));
   }));
   el("said").hidden=!list.length;
+  const track=el("quotes");
+  track.scrollLeft=0;
+  const position=()=>Math.round(track.scrollLeft/track.clientWidth)||0;
+  const move=step=>{
+    const index=(position()+step+list.length)%list.length;
+    track.scrollTo({left:index*track.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  };
+  el("prevReview").onclick=()=>move(-1);
+  el("nextReview").onclick=()=>move(1);
+  track.onkeydown=e=>{
+    if(["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();move(e.key==="ArrowRight"?1:-1)}
+  };
+  el("reviewPosition").parentElement.hidden=list.length<2;
+  track.onscroll=()=>el("reviewPosition").textContent=(position()+1)+" / "+list.length;
+  track.onscroll();
 }
 // Once the address is known, reviews from the closest neighbors go first.
 async function closest(){
   const rows=(window.janelaPublicReviews||[]).map(r=>r.serviceZip?r:{...r,serviceZip:window.janelaReviewAreas?.get(r.id)}),zip=state.place?.zip;
   if(!zip||!rows.some(r=>r.serviceZip))return;
   const [{recommendations},centers]=await Promise.all([import("./nearby.mjs"),fetch("/zip-centers.json").then(r=>r.json())]);
-  quotes(recommendations(rows,zip,centers));
+  const nearby=recommendations(rows,zip,centers);
+  quotes([...nearby,...rows.filter(r=>!nearby.some(n=>n.review.id===r.id)).map(review=>({review}))]);
 }
 for(const e of ["quote-ready","review-areas"])addEventListener(e,()=>closest().catch(()=>{}));
 
@@ -391,10 +411,10 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)remember()}
 
 // Each service can show one comparison image or a before/after pair.
 const examples=[
- ["House wash","Look just below the vent. The dark streaks on the left are gone on the right after a gentle soft wash.",[["/house-wash.png","AI-aligned comparison of the same siding before washing on the left and after washing on the right."]]],
+ ["House wash","Look just below the vent. The dark streaks on the left are gone on the right after a gentle soft wash.",[["/house-wash.png","Comparison of the same siding before washing on the left and after washing on the right."]]],
  ["Window cleaning","Notice how much clearer the leaves look through the clean window on the right.",[["/windows.png","Two adjacent windows with hazy glass on the left and a clearer view on the right."]]],
  ["Driveway cleaning","Follow the line down this walkway. We’ve cleaned the concrete on the right, while the darker strip on the left still shows the buildup. We use the same process on driveways and patios.",[["/driveway.jpg","Concrete walkway midway through cleaning, with dark buildup on the left and freshly cleaned concrete on the right."]]],
- ["Gutter cleaning","Clearing leaves and pine straw lets rainwater reach the open downspout.",[["/gutter-example.png","AI illustration of a partially cleared gutter with leaves at one end and an open drain at the other."]]]
+ ["Gutter cleaning","Clearing leaves and pine straw lets rainwater reach the open downspout.",[["/gutter-example.png","A partially cleared gutter with leaves at one end and an open drain at the other."]]]
 ];
 const viewer=el("serviceView");
 document.querySelectorAll(".service-strip button").forEach((button,i)=>{

@@ -181,7 +181,9 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
   <div class="service-copy"><h2 id="serviceTitle"></h2><p></p></div>
   </div>
 </dialog>
-<section class="said" id="said" hidden><div class="wide"><h2>What customers say</h2><div class="quotes" id="quotes"></div></div></section>
+<section class="said" id="said" hidden><div class="wide"><div class="review-head"><div><h2>What customers say</h2><strong id="rating"></strong></div>
+<a class="btn small" href="/review.html">Leave a review</a></div>
+<div class="review-nav"><button id="prevReview" aria-label="Previous review">‹</button><span id="reviewPosition" aria-live="polite"></span><button id="nextReview" aria-label="Next review">›</button></div><div class="quotes" id="quotes" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Customer reviews"></div></div></section>
 
 <section class="work" id="work"><div class="wide">
   <h2>Work near you</h2>
@@ -212,6 +214,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
   <p><a href="tel:2295072689">229-507-2689</a><br><a href="tel:12292342708">229-234-2708</a><br><a href="mailto:janelaenterpriseservices@gmail.com">janelaenterpriseservices@gmail.com</a><br>Monday to Saturday, 7 AM to 5 PM</p>
   <p><a href="/review.html">Leave a review</a><br><a href="/privacy-policy.html">Privacy</a><br><a href="/terms.html">Terms</a></p>
 </div></footer>
+<script type="module" src="/chat.mjs"></script>
 <script type="module" src="/quote.mjs"></script>
 <script type="module" src="/portfolio.mjs"></script>
 </body>
