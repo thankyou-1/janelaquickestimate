@@ -1,5 +1,13 @@
 const $=id=>document.getElementById(id)
 const form=$('join'), parts=[...form.elements.part]
+const preview=['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&location.port==='5174'
+if(preview){
+ const banner=document.createElement('p')
+ banner.textContent='Local preview · Nothing will be sent or booked.'
+ banner.style.cssText='margin-top:12px;padding:10px;background:#fff1cb;border-radius:9px'
+ form.before(banner)
+ $('review').querySelector('button').textContent='Preview confirmation'
+}
 let chosen, busy=false, flexible=false, version=0
 const dateOf=s=>new Date(s+'T12:00:00')
 const label=s=>dateOf(s).toLocaleDateString('en-US',{dateStyle:'full'})
@@ -100,10 +108,17 @@ form.onsubmit=async e=>{
   const body={Name:name.trim(),Phone:phone.trim(),Address:address.trim(),Timeline:when,
    Notes:'Janela Club registration · Quote visit requested · '+when+' · Pending approval. Send Club invitation after first cleaning. No recurring agreement yet.',
    'Selected Services':service,'Services Requiring In Person Quote':service}
-  const r=await fetch('/.netlify/functions/lead-intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
-  if(!r.ok||!(await r.json()).success)throw Error()
+  if(!preview){
+   const r=await fetch('/.netlify/functions/lead-intake',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
+   if(!r.ok||!(await r.json()).success)throw Error()
+  }
   form.hidden=true;$('done').hidden=false
   $('receipt').textContent='We received your Janela Club registration and quote request'+(chosen?' for '+label(chosen.date)+' in the '+part:'')+'. Your visit is pending confirmation.'
+  if(preview){
+   $('done').querySelector('h1').textContent='Confirmation preview'
+   $('receipt').textContent='Example only · '+$('receipt').textContent
+   $('done').querySelector('h2').textContent='After a real request'
+  }
   $('done').querySelector('h1').focus()
  }catch{status.textContent='We couldn’t confirm your request. Please check with Janela before submitting again.'}
  finally{busy=false;$('review').disabled=false}
