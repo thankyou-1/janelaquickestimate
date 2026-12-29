@@ -408,3 +408,18 @@ document.querySelectorAll(".service-strip button").forEach((button,i)=>{
  };
 });
 viewer.addEventListener("click",e=>{if(e.target===viewer)viewer.close()});
+
+// One staggered ripple per scroll gesture. Never loop while idle.
+const strip=document.querySelector(".service-strip");
+const ripple=matchMedia("(pointer: coarse) and (prefers-reduced-motion: no-preference)");
+let lastRipple=-Infinity;
+addEventListener("scroll",()=>{
+ if(!ripple.matches||viewer.open||performance.now()-lastRipple<950)return;
+ const {top,bottom}=strip.getBoundingClientRect();
+ if(top>innerHeight-50||bottom<50)return;
+ lastRipple=performance.now();
+ strip.querySelectorAll("span").forEach((tile,i)=>tile.animate(
+  ["translateY(0)","translateY(-3px)","translateY(1px)","translateY(0)"].map(transform=>({transform})),
+  {duration:480,delay:i*65,easing:"ease-in-out"}
+ ));
+},{passive:true});
