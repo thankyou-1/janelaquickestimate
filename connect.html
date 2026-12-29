@@ -38,16 +38,21 @@ article{padding:15px}
 <label>Your name<input name="name" required autocomplete="name" maxlength="100"></label>
 <label>Phone<input type="tel" name="phone" required autocomplete="tel" maxlength="35"></label>
 <fieldset><legend>What can I help with? (optional)</legend><div id="services"></div></fieldset>
-<details id="more"><summary>Add an address or a note (optional)</summary>
+<details><summary>Import a contact card</summary>
 <button type="button" id="upload">Fill from my contact card (.vcf)</button>
-<input id="file" hidden type="file" accept=".vcf,text/vcard,text/x-vcard">
-<label>Email<input type="email" name="email" autocomplete="email" maxlength="150"></label>
-<label>Company<input name="company" autocomplete="organization"></label>
+<input id="file" hidden type="file" accept=".vcf,text/vcard,text/x-vcard"></details>
+<label>Your email (optional)<input type="email" name="email" autocomplete="email" maxlength="150"></label>
+<button type="button" id="toggleCompany" aria-controls="companyFields" aria-expanded="false">Add company</button>
+<fieldset id="companyFields" hidden disabled>
+<label>Company name<input name="company" autocomplete="organization" maxlength="100"></label>
+<label>Company email (optional)<input type="email" name="companyEmail" autocomplete="section-company work email" maxlength="150"></label>
+</fieldset>
+<fieldset><legend>Address (optional)</legend>
 <label>Street<input name="street" autocomplete="address-line1"></label>
 <div class="town"><label>City<input name="city" autocomplete="address-level2"></label>
 <label>State<input name="state" autocomplete="address-level1"></label>
-<label>ZIP<input name="zip" autocomplete="postal-code" inputmode="numeric"></label></div>
-<label>Anything else?<textarea rows="2" name="notes" maxlength="500"></textarea></label></details>
+<label>ZIP<input name="zip" autocomplete="postal-code" inputmode="numeric"></label></div></fieldset>
+<label>Anything else? (optional)<textarea rows="2" name="notes" maxlength="500"></textarea></label>
 <input name="trap" hidden autocomplete="off" tabindex="-1">
 <label class="check"><input type="checkbox" name="consent" required>I agree to a call or text from Janela about my request.</label>
 <p role="alert" id="missing"></p>

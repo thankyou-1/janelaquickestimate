@@ -47,9 +47,21 @@ function fill(card){
  for(const [k,value] of Object.entries({...v,name:v.contactPerson||v.name,company:v.business?v.name:""})){
    if(value&&form.elements.namedItem(k))form.elements.namedItem(k).value=value;
  }
- el("more").open=true;
+ if(v.business)setCompany(true);
  el("cardStatus").textContent="Check the details below. Only the displayed fields will be shared.";
 }
+function setCompany(open){
+ const group=el("companyFields"),button=el("toggleCompany");
+ group.hidden=group.disabled=!open;
+ form.elements.company.required=open;
+ button.setAttribute("aria-expanded",String(open));
+ button.textContent=open?"Remove company":"Add company";
+}
+el("toggleCompany").onclick=()=>{
+ const open=el("companyFields").hidden;
+ setCompany(open);
+ if(open)form.elements.company.focus();
+};
 el("upload").onclick=()=>el("file").click();
 el("file").onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
