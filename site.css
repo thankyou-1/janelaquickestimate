@@ -84,7 +84,8 @@ summary::-webkit-details-marker{display:none}summary::before{content:"+";font-si
 
 .under{display:grid;gap:8px}.facts{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-weight:600;font-size:16px}
 .facts li::before{content:"✓";color:#0a7a4b;font-weight:800;margin-right:8px}
-.art{display:block;margin:8px auto 0;width:min(100%,430px)}
+.art{display:none;width:min(100%,180px);height:auto;margin:0 0 10px}
+@media(min-width:860px){.art{display:block}}
 body:not([data-step=find]) .art{display:none}
 .said,.work,.faq{padding:40px 0}.said{background:#f7fafc}
 .quotes{display:grid;gap:14px;margin-top:18px}
