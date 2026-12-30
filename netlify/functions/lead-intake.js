@@ -1,3 +1,4 @@
+import {offerFor,qualifies} from '../../offers.mjs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
@@ -39,6 +40,40 @@ if (!data) {
     );
 
     const now = new Date().toISOString();
+    if(data.priceRequest!==undefined){
+      const amount=/^\$[0-9,]+( to \$[0-9,]+)?$/;
+      if(typeof data.priceRequest!=="string"||data.priceRequest.length>40||!amount.test(data.priceRequest)||typeof data.Phone!=="string"||!/^1?\d{10}$/.test(data.Phone.replace(/\D/g,""))||typeof data.Name!=="string"||!data.Name.trim()||data.Name.length>60||!/^([A-Za-z ,]){1,150}$/.test(data["Selected Services"]))return {statusCode:400,body:"{}"};
+      const date=new Date().toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric"});
+      data.Notes="Price range text requested · "+date+" · "+data.priceRequest+" before discounts. One reply only.";
+      delete data.Lead;
+      data["Estimated Price"]="";
+    }
+    const offer=offerFor(new Date(now));
+    const base=Number(String(data["Base Estimate Before Discount"]||"").replace(/^\$/,""));
+    const wants=!data.priceRequest&&data.firstJob===true&&qualifies(base,String(data["Selected Services"]).split(", ").includes("Window Cleaning"),offer);
+    const booking=String(data.Notes||"").startsWith("Booking request ·");
+    const checkFirst=async id=>{
+      try{
+        const r=await fetch("https://janelacrm.netlify.app/.netlify/functions/first-visit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,number:data.Phone}),signal:AbortSignal.timeout(6000)});
+        return r.ok&&(await r.json()).eligible===true;
+      }catch{return false}
+    };
+    let applied=false;
+    if(base>0){
+      data["Estimated Price"]="$"+base.toFixed(2);
+      data["Discount Code"]="";
+    }
+    const apply=()=>{
+      applied=true;
+      data["Discount Code"]=offer.code;
+      data["Estimated Price"]="$"+(base-offer.amount).toFixed(2);
+      data.Notes+=(data.Notes?"\n":"")+offer.label;
+    };
+    if(booking&&data.bookOffer){
+      if(!wants||data.bookOffer!==offer.code||!data.Lead||!owns(data.Lead)||!await checkFirst(data.Lead.id)||offerFor().code!==offer.code)
+        return {statusCode:409,body:JSON.stringify({error:"Review the current offer before booking."})};
+      apply();
+    }
     const row = {
           name: data.Name || '',
           phone: data.Phone || '',
@@ -101,6 +136,16 @@ if (!data) {
       };
     }
 
+    if(wants&&!booking){
+      const ok=await checkFirst(saved.id);
+      if(ok&&offerFor().code===offer.code)apply();
+      else data.Notes+="\nFirst-job offer not applied. Verify eligibility before booking.";
+      const {data:updated,error}=await supabase.from("website_leads").update({
+        notes:data.Notes,estimate:data["Estimated Price"],submitted_at:new Date().toISOString(),imported_to_crm:false
+      }).eq("id",saved.id).eq("submitted_at",now).select("id").maybeSingle();
+      if(error||!updated)return {statusCode:409,body:"{}"};
+    }
+    const promotion=applied?offer.code:null;
     // The alert and the email go out together so neither waits for the other.
     const alerted = changed && !String(row.notes).startsWith("Booking request ·") ? null : alertOwner(saved?.id);
     const lead = { id: saved?.id, key: leadKey(saved?.id) };
@@ -176,7 +221,7 @@ if (!data) {
       return {
         statusCode: 200,
         body: JSON.stringify({
-          success: true,
+          success: true, promotion,
           lead,
           warning: 'Lead saved to database, but email copy failed'
         })
@@ -185,7 +230,7 @@ if (!data) {
 
     return {
       statusCode: 200,
-      body: JSON.stringify({ success: true, lead })
+      body: JSON.stringify({ success: true, promotion, lead })
     };
 
   } catch (err) {

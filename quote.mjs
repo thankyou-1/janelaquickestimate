@@ -1,4 +1,5 @@
-import {typicalRange,DISCOUNT,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,sizeFacts,sizeOf,textLink,textToKyle,withStories} from "./estimate.mjs";
+import {offerFor} from "./offers.mjs";
+import {typicalRange,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,sizeFacts,sizeOf,textLink,textToKyle,withStories} from "./estimate.mjs";
 import {addressHere,findPlace,searchAddresses,startsLikeHouse} from "./home/address.mjs";
 import {homeFacts,lookupHome} from "./home/lookup.mjs";
 import {measurePaving} from "./home/measure.mjs";
@@ -8,11 +9,28 @@ import {keepProgress,readProgress} from "./progress.mjs";
 
 const el=id=>document.getElementById(id),pause=ms=>new Promise(r=>setTimeout(r,ms));
 const make=(tag,set={},...kids)=>{const n=Object.assign(document.createElement(tag),set);n.append(...kids);return n};
+// Count the furthest step once per browser tab per Eastern day. No visitor ID leaves the browser.
+const funnel=new Set();
+function track(stage){
+  if(location.hostname!=="janelaquickestimate.netlify.app")return;
+  const day=new Date().toLocaleDateString("sv-SE",{timeZone:"America/New_York"});
+  for(let i=1;i<=stage;i++){
+    const key="janela-"+day+"-"+i;
+    if(funnel.has(key))continue;
+    try{if(sessionStorage.getItem(key))continue}catch{}
+    funnel.add(key);
+    fetch("https://janelacrm.netlify.app/.netlify/functions/website-stats",{method:"POST",body:String(i),referrerPolicy:"no-referrer",credentials:"omit",keepalive:true})
+     .then(r=>{if(r.ok)sessionStorage.setItem(key,"1");else funnel.delete(key)}).catch(()=>funnel.delete(key));
+  }
+}
+track(1);
 const STEPS=["find","home","you","price"];
 
-const fresh=()=>({place:null,home:null,facts:null,on:["windows","house"],inside:false,siding:"Vinyl",windows:undefined,stories:undefined,driveway:0});
+const fresh=()=>({place:null,home:null,facts:null,on:["windows"],inside:false,siding:"Vinyl",windows:undefined,stories:undefined,driveway:0});
 let state=fresh(),asked=false,step="find",run=0,stop=null;
-const quote=()=>estimate(state.facts,state);
+let approved="";
+const identityKey=()=>JSON.stringify([el("phone").value,offerFor().code,state.place?.label||el("where").value]);
+const quote=()=>estimate(state.facts,{...state,verified:approved===identityKey()});
 // What the maps say, then anything the customer corrected.
 function workOut(){
   const {home,sqft,stories,size,trace}=state;
@@ -194,12 +212,25 @@ function clean(){
     n.classList.toggle("on",n.classList.contains("shine")?on&&offered.includes(id):on||!offered.includes(id));
   }
 }
+function displayOffer(offer){
+  el("promotion").hidden=false;
+  el("promotion").textContent=offer.label;
+  el("offerTerms").textContent=offer.label;
+}
+displayOffer(offerFor());
+el("firstJob").onchange=e=>{state.firstJob=e.target.checked;totals();remember()};
 function totals(){
   const q=quote();
   el("range").textContent=q.jobs.length?rangeText(typicalRange(q)):"Pick at least one";
+  displayOffer(q.offer);
+  el("firstOffer").hidden=!q.eligible;
+  el("firstJob").checked=!!state.firstJob;
+  el("priceCopy").hidden=!q.jobs.length;
+  el("rangeStatus").textContent="";
+  if(q.jobs.length&&step==="home")track(2);
   el("variation").hidden=!q.jobs.length;
-  el("variationText").textContent="The wider estimate is "+rangeText(q)+" before the discount. Buildup, access and measurements can change the price."+(q.guessed.length?" Check these estimates for a closer price — "+q.guessed.join(", ")+".":"");
-  el("off").textContent=q.jobs.length?`then $${DISCOUNT} off`:"";
+  el("variationText").textContent="The wider estimate is "+rangeText(q)+". Buildup, access and measurements can change the price."+(q.guessed.length?" Check these estimates for a closer price — "+q.guessed.join(", ")+".":"");
+  el("off").textContent=q.eligible&&state.firstJob?"First-job eligibility checked with your details":"";
   el("toYou").disabled=!q.jobs.length;
 }
 function flip(id,on=!state.on.includes(id)){
@@ -236,12 +267,44 @@ function showYou(){
 }
 form.oninput=()=>{el("youProblem").textContent="";showYou()};
 el("textInstead").onclick=()=>setTimeout(()=>show("price"),900);
-const originalRequest=()=>leadPayload({name:el("name").value,phone:el("phone").value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:quote(),choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}});
+const rangeForm=el("rangeForm");
+rangeForm.onsubmit=async e=>{
+  e.preventDefault();
+  const q=quote(),fields=rangeForm.elements,status=el("rangeStatus"),button=rangeForm.querySelector("button");
+  if(!q.jobs.length||button.disabled)return;
+  if(!fields.first.value.trim()||!phoneOk(fields.mobile.value)){status.textContent="Check your name and mobile number.";return}
+  const range=rangeText(typicalRange(q));
+  const body={Name:fields.first.value.trim(),Phone:fields.mobile.value.trim(),"Selected Services":q.jobs.map(j=>j.service).join(", "),priceRequest:range};
+  button.disabled=true;
+  try{
+    if(["localhost","127.0.0.1"].includes(location.hostname)&&location.port==="5174"){
+      status.textContent="Preview only · "+range+". No text requested.";return;
+    }
+    const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+    if(!r.ok||!(await r.json()).success)throw Error();
+    track(3);
+    status.textContent="Request received. Our team will text you the "+range+" range before discounts.";
+    rangeForm.reset();
+  }catch{status.textContent="We couldn’t confirm your request. Call 229-507-2689 to check."}
+  finally{button.disabled=false}
+};
+const originalRequest=()=>{
+ const q=quote();
+ return {firstJob:!!state.firstJob&&q.eligible,season:q.offer.code,...leadPayload({name:el("name").value,phone:el("phone").value,address:state.place?.label||el("where").value,when:when()||"",note:el("note").value,estimate:{...q,total:q.base,applied:false},choices:{inside:state.inside,siding:state.siding,stories:state.stories||state.facts.stories}})};
+};
 let kyle=null;
 const keeper=kept=>leadKeeper(async body=>{
+  const key=identityKey();
   const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.status===409&&body.bookOffer){
+    approved="";showPrice();
+    throw Error("Offer needs review");
+  }
   if(!r.ok)throw Error();
-  return r.json().catch(()=>({}));
+  const result=await r.json();
+  if(!result.success)throw Error();
+  if(key===identityKey()&&body.Phone===el("phone").value)approved=result.promotion===offerFor().code?key:"";
+  track(3);return result;
 },kept);
 // Once they have asked for it, Kyle always gets the quote that is on their screen, including changes made later.
 async function tellKyle(){
@@ -271,7 +334,7 @@ const availability="https://janelacrm.netlify.app/.netlify/functions/open-times"
 let slotChoices=[],accepted="",sending=false;
 function request(){
  const payload=originalRequest();
- if(accepted===JSON.stringify(payload))return {...payload,Notes:acceptedNote+"\n"+payload.Notes};
+ if(accepted===JSON.stringify(payload))return {...payload,bookOffer:quote().applied?quote().offer.code:null,Notes:acceptedNote+"\n"+payload.Notes};
  return payload;
 }
 let acceptedNote="";
@@ -300,7 +363,7 @@ function booking(){
  if(choice&&!choice.am)pm.checked=true;
  if(choice&&!choice.pm)am.checked=true;
  const part=document.querySelector("[name=part]:checked").value,q=quote();
- el("reserve").hidden=!choice||!q.total;
+ el("reserve").hidden=!choice||!q.total||(state.firstJob&&q.eligible&&!kyle.has(request()));
  if(choice)el("reserveStatus").textContent="Subject to approval and on-site inspection. Times are Eastern.";
  el("reserve").onclick=async()=>{
   if(sending||!choice)return;
@@ -310,7 +373,8 @@ function booking(){
    const fresh=await available();
    if(!fresh.some(d=>d.date===choice.date&&d[part==="morning"?"am":"pm"])||JSON.stringify(payload)!==JSON.stringify(originalRequest()))throw Error();
    const note="Booking request · "+choice.date+" "+part+" Eastern · "+money(q.total)+" pre-inspection estimate accepted, pending approval";
-   if(!await kyle.send({...payload,Notes:note+"\n"+payload.Notes}))throw Error();
+   if(q.offer.code!==offerFor().code||q.applied!==quote().applied)throw Error();
+   if(!await kyle.send({...payload,bookOffer:q.applied?q.offer.code:null,Notes:note+"\n"+payload.Notes}))throw Error();
    accepted=JSON.stringify(payload);acceptedNote=note;remember();
    el("reserveStatus").textContent="Request received for "+day+" "+part+". We’ll confirm by text. No need to send another message.";
   }catch{el("reserveStatus").textContent="Couldn’t confirm the request. Text us to check availability."}
@@ -327,9 +391,9 @@ function showPrice(){
   const q=quote(),first=el("name").value.trim().split(/\s+/)[0];
   el("priceTitle").textContent=first?first+", here’s your detailed estimate":"Here’s your detailed estimate";
   el("total").textContent=money(q.total);
-  el("totalNote").textContent=`with your $${DISCOUNT} off`+(asked&&kyle.has(request())?". We’ve received your estimate.":"");
+  el("totalNote").textContent=(q.applied?q.offer.label:state.firstJob&&q.eligible?"Regular price shown. First-job offer not confirmed.":"Before inspection.")+(asked&&kyle.has(request())?" We’ve received your estimate.":"");
   const row=(name,price,less)=>make("li",{className:less?"less":""},make("span",{textContent:name}),make("span",{textContent:price})),sum=q.jobs.reduce((n,j)=>n+j.price,0);
-  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?(state.inside?", inside and out":", outside")+({some:", some French panes",all:", French panes"}[state.french]||"")+(j.upstairs?`, ${j.upstairs} upstairs`:""):j.id==="house"&&state.facts.stories>1?`, ${state.facts.stories} stories`:""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),row("Seasonal discount","-"+money(DISCOUNT),true));
+  el("lines").replaceChildren(...q.jobs.map(j=>row(j.name+(j.id==="windows"?(state.inside?", inside and out":", outside")+({some:", some French panes",all:", French panes"}[state.french]||"")+(j.upstairs?`, ${j.upstairs} upstairs`:""):j.id==="house"&&state.facts.stories>1?`, ${state.facts.stories} stories`:""),money(j.price))),...(sum<q.base?[row("Small job minimum",money(q.base-sum))]:[]),...(q.applied?[row(q.offer.name,q.discount?"-"+money(q.discount):"3 screens included",true)]:[]));
   document.querySelector("#price .total").before(el("drawing"));el("drawing").removeAttribute("hidden");clean();
   booking();
 }
@@ -406,12 +470,23 @@ for(const e of ["quote-ready","review-areas"])addEventListener(e,()=>closest().c
 // ---- Coming back to the same quote after a reload or a look at another page ----
 function remember(){
   const part=document.querySelector("[name=part]:checked")?.value,day=document.querySelector("[name=day]:checked")?.value;
-  keepProgress(tab,{step,state,asked,kyle:kyle.kept(),day,part,form:{name:el("name").value,phone:el("phone").value,where:el("where").value,note:el("note").value,when:when()}});
+  keepProgress(tab,{step,state,asked,approved,kyle:kyle.kept(),day,part,form:{name:el("name").value,phone:el("phone").value,where:el("where").value,note:el("note").value,when:when()}});
 }
+let currentSeason=offerFor().code;
+function checkSeason(){
+ if(currentSeason===offerFor().code)return;
+ currentSeason=offerFor().code;approved="";accepted="";state.firstJob=false;
+ displayOffer(offerFor());
+ if(step==="home"&&state.facts)totals();
+ if(step==="price"){showPrice();el("sendProblem").textContent="The seasonal offer changed. Review the new terms before booking."}
+}
+window.addEventListener("pageshow",checkSeason);
+document.addEventListener("visibilitychange",checkSeason);
+setInterval(checkSeason,30000);
 const last=arriving?null:readProgress(tab);
 kyle=keeper(last?.kyle);
 if(last){
-  state={...fresh(),...last.state,loading:false,slow:false};asked=last.asked;
+  state={...fresh(),...last.state,loading:false,slow:false};asked=last.asked;approved=last.approved||"";
   for(const id of ["name","phone","where","note"])el(id).value=last.form[id]||"";
   if(last.form.when)form.elements.when.value=last.form.when;
   for(const [name,value] of [["day",last.day],["part",last.part]])for(const r of document.getElementsByName(name))if(r.value===value)r.checked=true;

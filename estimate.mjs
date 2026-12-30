@@ -1,12 +1,12 @@
+import {offerFor,qualifies} from './offers.mjs';
 // Turns the size of a home into a price range, a full price, the text to Kyle and the lead for the CRM.
-const WINDOW=6,FRENCH=10,UPSTAIRS=5,INSIDE_TOO=1.85,OFF=50,MINIMUM=150,HOUSE_MINIMUM=150,MISCOUNT=.15;
+const WINDOW=6,FRENCH=10,UPSTAIRS=5,INSIDE_TOO=1.85,MINIMUM=150,HOUSE_MINIMUM=150,MISCOUNT=.15;
 const HOUSE={
   "Vinyl":[.12,.15,.18],"Painted Vinyl":[.15,.18,.22],"Stucco":[.18,.22,.25],"Painted Stucco":[.20,.24,.28],
   "Brick":[.10,.12,.25],"Painted Brick":[.22,.26,.30],"Stone Veneer":[.20,.25,.30],"Wood":[.20,.28,.35]
 };
 const CONCRETE=[.12,.14,.16],SHINGLES=[.15,.20,.25],PITCH=1.15,STORIES={1:1,2:1.25,3:1.5};
 export const SIDINGS=Object.keys(HOUSE);
-export const DISCOUNT=OFF;
 
 export const JOBS=[
   {id:"windows",name:"Windows",service:"Window Cleaning",unit:"windows"},
@@ -42,7 +42,9 @@ export function estimate(facts,{on=[],windows,stories,driveway,...how}={}){
   const base=Math.max(floor,sum("price"));
   const walls=jobs.some(j=>j.id==="windows"||j.id==="house"),guessed=[walls&&(guesses.includes("sqft")||guesses.includes("house"))&&"home size",walls&&!stories&&guesses.includes("stories")&&"stories",
     ...["windows","driveway"].map(id=>jobs.find(j=>j.id===id)?.guess&&(id==="windows"?"window count":id)),jobs.some(j=>j.id==="windows")&&({some:"French pane count",none:"",all:""}[how.french]??"window type")].filter(Boolean);
-  return {offered,jobs,guessed,base,total:Math.max(0,base-(jobs.length?OFF:0)),
+  const offer=offerFor(),eligible=qualifies(base,jobs.some(j=>j.id==="windows"),offer);
+  const applied=eligible&&how.firstJob===true&&how.verified===true,discount=applied?offer.amount:0;
+  return {offered,jobs,guessed,base,offer,eligible,applied,discount,total:base-discount,
     low:Math.max(floor,Math.floor(sum("low")/10)*10),high:Math.max(floor,Math.ceil(sum("high")/10)*10)};
 }
 
@@ -81,7 +83,7 @@ export function leadPayload({name="",phone="",address="",when="",note="",estimat
     Notes:[note.trim(),e.jobs.length?"Website prices: "+e.jobs.map(j=>j.name+" "+money(j.price)+(j.french?` (${j.french} French ${j.french===1?"pane":"panes"})`:"")).join(", ")+(e.guessed.length?". Guessed: "+e.guessed.join(", "):""):""].filter(Boolean).join("\n"),
     "Selected Services":[...new Set(e.jobs.map(j=>j.service))].join(", "),
     "Estimated Price":e.jobs.length?dollars(e.total):"","Base Estimate Before Discount":e.jobs.length?dollars(e.base):"",
-    "Discount Code":"JANELA50","Services Requiring In Person Quote":e.jobs.length?"":"Asked for a price by phone",
+    "Discount Code":e.applied?e.offer.code:"","Services Requiring In Person Quote":e.jobs.length?"":"Asked for a price by phone",
     "Window Cleaning Type":has("windows")?"maintenance":"","Standard Windows":String(has("windows")?.size-has("windows")?.french||""),"French Pane Windows":String(has("windows")?.french||""),"Ladder Work Windows Count":String(has("windows")?.upstairs||""),"Interior and Exterior":yes(has("windows")&&choices.inside),
     "House Square Footage":size("house"),"House Stories":has("house")?String(choices.stories||1):"","House Surface Type":has("house")?choices.siding||"Vinyl":"","House Condition":has("house")?"medium":"",
     "Surface Square Footage":String(flat||""),"Surface Type":flat?"concrete":"","Surface Condition":flat?"medium":"",

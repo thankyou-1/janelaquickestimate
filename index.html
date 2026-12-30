@@ -7,9 +7,9 @@
 // Review links already sent to customers point here. Send them straight to the review page.
 if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.replace("/review.html"+location.search);
 </script>
-<title>What it costs to clean your house | Janela Enterprise</title>
+<title>What it costs to clean your windows | Janela Enterprise</title>
 <meta name="description" content="Type your address and see a price range for window cleaning, house softwash, driveway and roof cleaning in Valdosta, Thomasville, Hahira, Quitman and nearby South Georgia towns.">
-<meta property="og:title" content="What would it cost to clean your house?">
+<meta property="og:title" content="What would it cost to clean your windows?">
 <meta property="og:description" content="Type your address and see a price range in seconds.">
 <meta property="og:image" content="https://janelaquickestimate.netlify.app/share.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -29,8 +29,11 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
 <main>
 <section class="hero" id="estimator"><div class="wide">
   <div class="pitch">
-    <h1>What would it cost to clean your house?</h1>
-    <p>Type your address. You’ll see a price range in seconds, before anyone asks for your name.</p>
+    <div class="trade">Janela Enterprise · Exterior cleaning</div>
+    <h1>What would it cost to clean your windows?</h1>
+    <div class="also">House &amp; roof soft washing · Concrete &amp; driveway pressure washing · Gutter cleaning</div>
+    <p>See a price range before sharing your name.</p>
+    <ul class="facts"><li>Jobs start at $150</li><li id="promotion" hidden></li><li>Valdosta, Thomasville, Hahira and Quitman</li></ul>
   </div>
 
   <div class="card" id="quote">
@@ -119,8 +122,18 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
             <small>Sizes come from public county, Census, NOAA, Army Corps of Engineers and Microsoft map data. Address search by Esri.</small>
           </div>
         </details>
+        <label id="firstOffer" hidden><input type="checkbox" id="firstJob"> This is my first job with Janela. <span id="offerTerms"></span></label>
         <div class="buy"><div class="range" aria-live="polite"><strong id="range"></strong><span id="off"></span></div><button type="button" class="btn" id="toYou">Get my detailed estimate</button></div>
         <small class="center">Estimated for typical buildup and access.</small>
+        <details id="priceCopy"><summary>Text me this price</summary>
+          <form id="rangeForm">
+            <p>Request a dated copy of your price range. No appointment or formal estimate required.</p>
+            <label>First name<input name="first" required maxlength="60" autocomplete="given-name"></label>
+            <label>Mobile number<input name="mobile" required type="tel" autocomplete="tel" maxlength="30"></label>
+            <small>By tapping below, you request one text from Janela about this price. Message and data rates may apply.</small>
+            <button class="btn">Request my price by text</button><p role="status" id="rangeStatus"></p>
+          </form>
+        </details>
         <details id="variation"><summary>What could change the price?</summary><p id="variationText"></p></details>
       </div>
     </section>
@@ -129,7 +142,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
     <form class="step" id="you" hidden>
       <button type="button" class="back" data-to="home">‹ Back</button>
       <h2 tabindex="-1">Who is this quote for?</h2>
-      <p id="youWhy">See each service price and your total with $50 off.</p>
+      <p id="youWhy">Send your details to Janela to see the itemized price.</p>
       <label>Your name<input id="name" name="name" required autocomplete="name" maxlength="100"></label>
       <label>Mobile number<input id="phone" name="phone" type="tel" required autocomplete="tel" maxlength="35"></label>
       <label id="whereBox" hidden>Address <span class="soft">(optional)</span><input id="where" autocomplete="street-address" maxlength="200"></label>
@@ -162,11 +175,11 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
   </div>
 
   <div class="under">
-    <ul class="facts"><li>$50 seasonal discount, taken off for you</li><li>Pay when the job is done</li><li>Valdosta, Thomasville, Hahira and Quitman</li></ul>
-    <img class="art" src="/home.svg" width="720" height="480" alt="">
+    <figure class="glass"><img src="/windows.png" alt="Two adjacent windows, with haze on the left and clear glass on the right"><figcaption><span>Before</span><span>After</span></figcaption></figure>
   </div>
 </div></section>
 
+<aside class="trust" aria-label="Our promise"><div class="wide"><strong>Liability insured</strong><strong>Owner confirms every price</strong><strong>Pay when we finish</strong><span><b>Satisfaction guarantee</b><br>Not happy? Tell us within 24 hours and we’ll make it right at no extra charge.</span></div></aside>
 <div class="wide service-strip" role="group" aria-label="Explore our services">
 
   <button type="button"><span><svg aria-hidden="true" viewBox="0 0 100 100"><path fill-rule="evenodd" d="M3 51 37 16h28l8 9V11h11v25l14 15H86v38H15V51zm16-5v38h19V60h20v24h22V46L50 19z M24 49h10v15H24zm40 0h11v15H64zM43 36h14v13H43z"/></svg>House<br>wash</span></button>
@@ -201,7 +214,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
   <details><summary>Is this the final price?</summary><p>Your estimate is based on the property details and services you select. We’ll confirm the price with you after checking the condition and access.</p></details>
   <details><summary>Do I need to be home?</summary><p>Not necessarily. As long as we can get to the areas being cleaned and reach you if something comes up, most jobs can be done while you’re away.</p></details>
   <details><summary>How long does it take?</summary><p>Most jobs take 1 to 3 hours, depending on the size of your home and what you’re having cleaned.</p></details>
-  <details><summary>Is it safe for my plants and pets?</summary><p>Yes. We use soft wash solutions that are safe for landscaping, pets and surrounding surfaces. We rinse plants before and after and keep runoff to a minimum.</p></details>
+  <details><summary>Is it safe for my plants and pets?</summary><p>We rinse plants before and after washing and work to limit runoff. Please keep pets indoors and move food bowls and toys away from the work area until we confirm it’s ready.</p></details>
   <details><summary>What if it rains?</summary><p>Light rain doesn’t always stop us. If it’s bad enough to reschedule, we’ll reach out ahead of time and find a new day.</p></details>
   <details><summary>How do I pay?</summary><p>Cash, check or any major card, once the job is done unless we’ve arranged something else.</p></details>
   <details><summary>Can you come back regularly?</summary><p>Yes! We can come back quarterly, twice a year or once a year. Join Janela Club for free to get priority booking and earn up to 15% off future cleanings. It only takes a minute to get started.</p><p><a href="/club.html">Join Janela Club &amp; request a quote →</a></p></details>
@@ -210,8 +223,8 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
 </main>
 
 <footer><div class="wide">
-  <p><strong>Janela Enterprise</strong><br>House softwash and window cleaning<br>Valdosta, Thomasville, Hahira, Quitman and nearby</p>
-  <p><a href="tel:2295072689">229-507-2689</a><br><a href="tel:12292342708">229-234-2708</a><br><a href="mailto:janelaenterpriseservices@gmail.com">janelaenterpriseservices@gmail.com</a><br>Monday to Saturday, 7 AM to 5 PM</p>
+  <p><strong>Janela Enterprise</strong><br>Window cleaning, house and roof soft washing, driveway and concrete pressure washing, and gutter cleaning<br>Valdosta, Thomasville, Hahira, Quitman and nearby</p>
+  <p><a href="tel:2295072689">229-507-2689</a><br><a href="mailto:janelaenterpriseservices@gmail.com">janelaenterpriseservices@gmail.com</a><br>Monday to Saturday, 7 AM to 5 PM</p>
   <p><a href="/review.html">Leave a review</a><br><a href="/privacy-policy.html">Privacy</a><br><a href="/terms.html">Terms</a></p>
 </div></footer>
 <script type="module" src="/chat.mjs"></script>

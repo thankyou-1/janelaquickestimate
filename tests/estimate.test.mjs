@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {firstDiscount,offerFor} from "../offers.mjs";
 import {estimate,sizeFacts,textToKyle,leadPayload,openDays,phoneOk,milesAway,sizeOf,SIZES} from "../estimate.mjs";
 import {homeFacts} from "../home/lookup.mjs";
 
@@ -10,7 +11,7 @@ test("a price uses the site's own rates with normal buildup",()=>{
   const e=estimate(home,only("windows","house","driveway","roof"));
   assert.deepEqual(e.jobs.map(j=>[j.id,j.price]),[["windows",120],["house",300],["driveway",84],["roof",598]]);
   assert.equal(e.base,1102);
-  assert.equal(e.total,1052);
+  assert.equal(e.total,1102);
 });
 test("the range runs from light to heavy buildup and always holds the full price",()=>{
   const e=estimate(home,only("windows","house"));
@@ -22,7 +23,7 @@ test("the range runs from light to heavy buildup and always holds the full price
 });
 test("small jobs start at the minimum, and nothing picked costs nothing",()=>{
   const e=estimate({...home,windows:5},only("windows"));
-  assert.deepEqual([e.base,e.total,e.low],[150,100,150]);
+  assert.deepEqual([e.base,e.total,e.low],[150,150,150]);
   assert.equal(estimate(home,only()).total,0);
 });
 test("inside windows, siding, stories and a corrected window count change the price",()=>{
@@ -48,7 +49,7 @@ test("every home size gives an estimate without any map",()=>{
 test("the ready text says who, where, what, how much and when",()=>{
   const e=estimate(home,only("windows","house","driveway"));
   assert.equal(textToKyle({name:"Denise Whitaker",address:"709 N Webster St, Quitman",jobs:e.jobs,total:e.total,day:"Tuesday, December 29 in the morning"}),
-    "Hi Kyle, this is Denise Whitaker. I just priced 709 N Webster St, Quitman on your site: windows, house wash and driveway, about $454. Could you do Tuesday, December 29 in the morning?");
+    "Hi Kyle, this is Denise Whitaker. I just priced 709 N Webster St, Quitman on your site: windows, house wash and driveway, about $504. Could you do Tuesday, December 29 in the morning?");
   assert.equal(textToKyle({jobs:e.jobs.slice(0,1),low:150,high:200}),
     "Hi Kyle, I just looked up a price on your site: windows, about $150 to $200. Can you help me with that?");
 });
@@ -57,7 +58,7 @@ test("a lead keeps the names the CRM already reads",()=>{
   const p=leadPayload({name:" Ann ",phone:"229 555 0123",address:"1 Oak St, Hahira, GA 31632",when:"This week",note:"Gate code later",estimate:e,choices:{inside:true,siding:"Brick"}});
   assert.equal(p.Name,"Ann");
   assert.equal(p["Selected Services"],"Window Cleaning, House Softwash, Surface Cleaning, Roof Cleaning");
-  assert.equal(p["Estimated Price"],"$1052.00");
+  assert.equal(p["Estimated Price"],"$1102.00");
   assert.equal(p["Base Estimate Before Discount"],"$1102.00");
   assert.equal(p["Interior and Exterior"],"Yes");
   assert.equal(p["Surface Square Footage"],"600");
@@ -100,4 +101,33 @@ test("typical range stays inside full scenarios and includes the regular quote",
   assert.ok(q.low<=low&&low<=q.base&&q.base<=high&&high<=q.high);
   assert.ok(high<low*1.35);
  }
+});
+
+test("first jobs must exceed $300 before the Eastern deadline",()=>{
+ const last=new Date("2027-04-01T03:59:59Z");
+ assert.equal(firstDiscount(300,true,last),0);
+ assert.equal(firstDiscount(301,false,last),0);
+ assert.equal(firstDiscount(301,true,last),50);
+ assert.equal(offerFor(new Date("2027-04-01T04:00:00Z")).name,"Spring Refresh");
+});
+import {qualifies} from '../offers.mjs';
+test("season transitions use Eastern booking dates including year rollover",()=>{
+ for(const [start,code,amount,until] of [
+  ["2027-04-01T04:00Z","SPRING",0,"May 31, 2027"],
+  ["2027-06-01T04:00Z","SUMMER",40,"August 31, 2027"],
+  ["2027-09-01T04:00Z","FALL",25,"November 30, 2027"],
+  ["2027-12-01T05:00Z","WINTER",50,"March 31, 2028"]]){
+  const offer=offerFor(new Date(start));
+  assert.notEqual(offerFor(new Date(Date.parse(start)-1)).code,code);
+  assert.deepEqual([offer.code,offer.amount,offer.until],[code,amount,until]);
+  assert.equal(qualifies(300,true,offer),false);
+  assert.equal(qualifies(301,false,offer),code!=="SPRING");
+  assert.equal(qualifies(301,true,offer),true);
+  assert.ok(offer.label.includes("Book by "+until));
+ }
+});
+test("checking first job alone cannot reduce an estimate",()=>{
+ const options={on:["windows","house"],firstJob:true};
+ assert.equal(estimate(home,options).applied,false);
+ assert.equal(estimate(home,{...options,verified:true}).applied,true);
 });
