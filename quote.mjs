@@ -301,7 +301,7 @@ rangeForm.onsubmit=async e=>{
     if(["localhost","127.0.0.1"].includes(location.hostname)&&location.port==="5174"){
       status.textContent="Preview only · "+range+". No text requested.";return;
     }
-    const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+    const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(hangerVisit?{...body,via:"hanger"}:body),signal:AbortSignal.timeout(20000)});
     if(!r.ok||!(await r.json()).success)throw Error();
     track(3);
     status.textContent="Request received. Our team will text you the "+range+" range before discounts.";
@@ -316,7 +316,7 @@ const originalRequest=()=>{
 let kyle=null;
 const keeper=kept=>leadKeeper(async body=>{
   const key=identityKey();
-  const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(hangerVisit?{...body,via:"hanger"}:body)});
   if(r.status===409&&body.bookOffer){
     approved="";showPrice();
     throw Error("Offer needs review");

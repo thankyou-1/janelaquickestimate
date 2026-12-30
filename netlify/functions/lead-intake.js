@@ -74,12 +74,14 @@ if (!data) {
         return {statusCode:409,body:JSON.stringify({error:"Review the current offer before booking."})};
       apply();
     }
+    // Keep the channel on both initial requests and revised bookings.
+    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:door-hanger\]$/,'')+(data.via==="hanger"?"\n[Janela:door-hanger]":"");
     const row = {
           name: data.Name || '',
           phone: data.Phone || '',
           address: data.Address || '',
           timeline: data.Timeline || '',
-          notes: data.Notes || '',
+          notes: storedNotes(),
           services: data["Selected Services"] || '',
           estimate: data["Estimated Price"] || '',
           submitted_at: now,
@@ -141,7 +143,7 @@ if (!data) {
       if(ok&&offerFor().code===offer.code)apply();
       else data.Notes+="\nFirst-job offer not applied. Verify eligibility before booking.";
       const {data:updated,error}=await supabase.from("website_leads").update({
-        notes:data.Notes,estimate:data["Estimated Price"],submitted_at:new Date().toISOString(),imported_to_crm:false
+        notes:storedNotes(),estimate:data["Estimated Price"],submitted_at:new Date().toISOString(),imported_to_crm:false
       }).eq("id",saved.id).eq("submitted_at",now).select("id").maybeSingle();
       if(error||!updated)return {statusCode:409,body:"{}"};
     }
