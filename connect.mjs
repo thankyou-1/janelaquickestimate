@@ -102,13 +102,18 @@ form.onsubmit=async e=>{
  el("send").disabled=true;el("error").textContent="";
  const data=new FormData(form),fields=Object.fromEntries(data);
  try{
-   await post("submit",{...fields,services:data.getAll("services"),consent:fields.consent==="on"});
+   await post("submit",{...fields,marketing:fields.marketing==="on",choiceText:el("offerCopy").textContent,services:data.getAll("services"),consent:fields.consent==="on"});
    how="shared";step("keep");
    el("estimate").onclick=()=>{try{sessionStorage.setItem("exchangePrefill",JSON.stringify({name:fields.name,phone:fields.phone,address:[fields.street,fields.city,fields.state,fields.zip].filter(Boolean).join(", "),at:Date.now()}))}catch{}};
    el("save").click();
  }catch(err){el("error").textContent=err.message+" Your details may not have been sent. Please try again.";el("send").disabled=false}
 };
-post("view").then(v=>{if(door!==null&&!v.door)throw Error("Ask for a fresh door code.");show(v.profile)}).catch(e=>{el("loading").hidden=true;el("error").textContent=e.message});
+post("view").then(v=>{if(door!==null&&!v.door)throw Error("Ask for a fresh door code.");if(v.offerChoice?.text){
+  el("offerCopy").textContent=v.offerChoice.text;
+  form.elements.marketing.checked=false;
+  el("offerChoice").hidden=false;
+ }
+ show(v.profile)}).catch(e=>{el("loading").hidden=true;el("error").textContent=e.message});
 
 el("noShare").onclick=()=>step(door!==null?"keep":"text");
 // Waits a moment so the phone can open Messages before this page moves on.
@@ -120,4 +125,4 @@ form.addEventListener("invalid",()=>{
   ?"Add your name and phone number so I can reach you, or tap No thanks."
   :"Please check the highlighted field and confirm it’s okay to contact you.";
 },true);
-form.oninput=()=>{el("missing").textContent=""};
+form.oninput=e=>{if(e.target.name==="phone")form.elements.marketing.checked=false;el("missing").textContent=""};
