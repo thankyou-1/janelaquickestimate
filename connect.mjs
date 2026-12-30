@@ -102,14 +102,20 @@ form.onsubmit=async e=>{
  el("send").disabled=true;el("error").textContent="";
  const data=new FormData(form),fields=Object.fromEntries(data);
  try{
-   await post("submit",{...fields,marketing:fields.marketing==="on",choiceText:el("offerCopy").textContent,services:data.getAll("services"),consent:fields.consent==="on"});
+   await post("submit",{...fields,marketing:fields.marketing==="on",choiceText:el("offerCopy").dataset.copy,services:data.getAll("services"),consent:fields.consent==="on"});
    how="shared";step("keep");
    el("estimate").onclick=()=>{try{sessionStorage.setItem("exchangePrefill",JSON.stringify({name:fields.name,phone:fields.phone,address:[fields.street,fields.city,fields.state,fields.zip].filter(Boolean).join(", "),at:Date.now()}))}catch{}};
    el("save").click();
  }catch(err){el("error").textContent=err.message+" Your details may not have been sent. Please try again.";el("send").disabled=false}
 };
 post("view").then(v=>{if(door!==null&&!v.door)throw Error("Ask for a fresh door code.");if(v.offerChoice?.text){
-  el("offerCopy").textContent=v.offerChoice.text;
+  const copy=el("offerCopy"),detail=document.createElement("small");
+  const [title,...details]=v.offerChoice.text.split(". ");
+  copy.dataset.copy=v.offerChoice.text;
+  copy.textContent=title;
+  detail.style.display="block";detail.style.fontSize="14px";
+  detail.textContent=details.join(". ");
+  copy.append(detail);
   form.elements.marketing.checked=false;
   el("offerChoice").hidden=false;
  }
