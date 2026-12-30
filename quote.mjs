@@ -10,16 +10,17 @@ import {keepProgress,readProgress} from "./progress.mjs";
 const el=id=>document.getElementById(id),pause=ms=>new Promise(r=>setTimeout(r,ms));
 const make=(tag,set={},...kids)=>{const n=Object.assign(document.createElement(tag),set);n.append(...kids);return n};
 // Count the furthest step once per browser tab per Eastern day. No visitor ID leaves the browser.
+const hangerVisit=new URLSearchParams(location.search).get("via")==="hanger";
 const funnel=new Set();
 function track(stage){
   if(location.hostname!=="janelaquickestimate.netlify.app")return;
   const day=new Date().toLocaleDateString("sv-SE",{timeZone:"America/New_York"});
-  for(let i=1;i<=stage;i++){
-    const key="janela-"+day+"-"+i;
+  for(let i=1;i<=stage;i++)for(const source of hangerVisit?["","h"]:[""]){
+    const key="janela-"+day+"-"+source+i;
     if(funnel.has(key))continue;
     try{if(sessionStorage.getItem(key))continue}catch{}
     funnel.add(key);
-    fetch("https://janelacrm.netlify.app/.netlify/functions/website-stats",{method:"POST",body:String(i),referrerPolicy:"no-referrer",credentials:"omit",keepalive:true})
+    fetch("https://janelacrm.netlify.app/.netlify/functions/website-stats",{method:"POST",body:source+String(i),referrerPolicy:"no-referrer",credentials:"omit",keepalive:true})
      .then(r=>{if(r.ok)sessionStorage.setItem(key,"1");else funnel.delete(key)}).catch(()=>funnel.delete(key));
   }
 }

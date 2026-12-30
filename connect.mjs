@@ -2,9 +2,20 @@ import {readCard,contactFields} from "./card-fields.mjs";
 import {textLink,textMessage,wording} from "./connect-steps.mjs";
 const el=id=>document.getElementById(id);
 const form=el("exchange"),code=new URLSearchParams(location.search).get("c")||"main",id=crypto.randomUUID();
+const door=new URLSearchParams(location.hash.slice(1)).get("door");
+if(door!==null){
+ form.querySelectorAll("details,#pick,#toggleCompany,#companyFields,input[name=email],input[name=street],textarea").forEach(node=>{
+   const box=node.closest("fieldset")||node.closest("label")||node;
+   box.hidden=true;
+   box.style.display="none";
+   box.querySelectorAll("input,textarea").forEach(field=>field.disabled=true);
+ });
+ form.querySelector("p").textContent="We’ll link your request to the home we’re visiting. You can save our contact next.";
+ el("noShare").textContent="Just save your contact";
+}
 const endpoint="https://janelacrm.netlify.app/.netlify/functions/connect";
 async function post(action,data={}){
- const r=await fetch(endpoint,{method:"POST",body:JSON.stringify({...data,action,code,id}),credentials:"omit",signal:AbortSignal.timeout?.(15000)});
+ const r=await fetch(endpoint,{method:"POST",body:JSON.stringify({...data,action,code,id,...(door!==null?{door}:{})}),credentials:"omit",signal:AbortSignal.timeout?.(15000)});
  const v=await r.json();
  if(!r.ok)throw Error(v.error||"Please try again.");
  return v;
@@ -71,7 +82,7 @@ el("file").onchange=async e=>{
  }catch(err){el("cardStatus").textContent=err.message}
  e.target.value="";
 };
-if(navigator.contacts?.select){
+if(door===null&&navigator.contacts?.select){
  el("pick").hidden=false;
  el("pick").onclick=async()=>{
    try{
@@ -97,9 +108,9 @@ form.onsubmit=async e=>{
    el("save").click();
  }catch(err){el("error").textContent=err.message+" Your details may not have been sent. Please try again.";el("send").disabled=false}
 };
-post("view").then(v=>show(v.profile)).catch(e=>{el("loading").hidden=true;el("error").textContent=e.message});
+post("view").then(v=>{if(door!==null&&!v.door)throw Error("Ask for a fresh door code.");show(v.profile)}).catch(e=>{el("loading").hidden=true;el("error").textContent=e.message});
 
-el("noShare").onclick=()=>step("text");
+el("noShare").onclick=()=>step(door!==null?"keep":"text");
 // Waits a moment so the phone can open Messages before this page moves on.
 el("sendText").onclick=()=>{how="texted";setTimeout(()=>step("keep"),900)};
 el("noText").onclick=()=>{how="skipped";step("keep")};
