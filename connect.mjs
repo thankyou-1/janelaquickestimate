@@ -108,7 +108,26 @@ form.onsubmit=async e=>{
    el("save").click();
  }catch(err){el("error").textContent=err.message+" Your details may not have been sent. Please try again.";el("send").disabled=false}
 };
-post("view").then(v=>{if(door!==null&&!v.door)throw Error("Ask for a fresh door code.");if(v.offerChoice?.text){
+// A submission gets its own ID. Only a stable browser key counts toward opens.
+const preview=location.hash==="#owner-preview";
+function visitorKey(){
+ try{
+   if(preview){localStorage.setItem("janela:ownerPreview","1");return}
+   if(localStorage.getItem("janela:ownerPreview"))return;
+   const key="janela:visit:"+code;
+   const value=localStorage.getItem(key)||crypto.randomUUID();
+   localStorage.setItem(key,value);
+   return value;
+ }catch{return undefined}
+}
+if(preview){
+ el("send").disabled=true;
+ form.onsubmit=e=>e.preventDefault();
+ const banner=document.createElement("p");
+ banner.textContent="Preview only · Opens in this browser are excluded from reports.";
+ form.prepend(banner);
+}
+post("view",{visitor:visitorKey()}).then(v=>{if(door!==null&&!v.door)throw Error("Ask for a fresh door code.");if(v.offerChoice?.text){
   const copy=el("offerCopy"),detail=document.createElement("small");
   const [title,...details]=v.offerChoice.text.split(". ");
   copy.dataset.copy=v.offerChoice.text;
