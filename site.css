@@ -20,6 +20,8 @@ html:has(#nl-badge-frame){--badge:64px}html:has(#nl-badge-frame) footer{padding-
 .mast .wide{display:flex;align-items:center;justify-content:space-between;height:68px}
 .logo img{display:block;width:93px}.mast nav{display:flex;align-items:center;gap:16px;font-weight:600;font-size:16px}
 .mast nav a{white-space:nowrap}body[data-step]:not([data-step=find]) #mastPrice{display:none}.mast nav a:not(.btn){color:inherit;text-decoration:none;padding:10px 0}
+.mast nav a[href="#work"]{position:relative}
+.mast nav a[href="#work"]::after{content:"";position:absolute;right:-8px;top:50%;transform:translateY(-50%);width:1px;height:1.2em;background:#91abbc;pointer-events:none}
 
 .hero{background:linear-gradient(#e6f5fd,#f7fcff 70%,#fff);padding:26px 0 34px}
 .hero .wide{display:grid;gap:18px}
