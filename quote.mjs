@@ -62,6 +62,26 @@ for(const b of document.querySelectorAll("[data-to]"))b.onclick=()=>show(b.datas
 
 // ---- 1. Address ----
 const address=el("address"),choices=el("choices");
+for(const link of document.querySelectorAll('a[href="#estimator"]')){
+  link.addEventListener("click",event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    if(step!=="find")show("find",{jump:false});
+    address.focus({preventScroll:true});
+    address.select();
+    window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  });
+}
+const compare=el("compareGlass");
+function reveal(){
+  const value=compare.valueAsNumber,frame=compare.closest("figure");
+  frame.style.setProperty("--cut",value+"%");
+  compare.setAttribute("aria-valuetext",value+"% before, "+(100-value)+"% after");
+  const [left,right]=frame.querySelectorAll("span");
+  left.hidden=value<30;right.hidden=value>70;
+}
+compare.addEventListener("input",reveal);
+reveal();
 let options=[],at=-1,asking=null,timer;
 function listOptions(rows){
   options=rows;at=-1;
