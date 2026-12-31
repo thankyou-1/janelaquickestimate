@@ -10,12 +10,15 @@ import {keepProgress,readProgress} from "./progress.mjs";
 const el=id=>document.getElementById(id),pause=ms=>new Promise(r=>setTimeout(r,ms));
 const make=(tag,set={},...kids)=>{const n=Object.assign(document.createElement(tag),set);n.append(...kids);return n};
 // Count the furthest step once per browser tab per Eastern day. No visitor ID leaves the browser.
-const hangerVisit=new URLSearchParams(location.search).get("via")==="hanger";
+const via=new URLSearchParams(location.search).get("via");
+const channel=via==="hanger"?"h":via==="card"?"c":"";
+const ownerText=document.getElementById("ownerText");
+if(ownerText&&/iPhone|iPad|Macintosh/.test(navigator.userAgent))ownerText.href=ownerText.href.replace("?body=","&body=");
 const funnel=new Set();
 function track(stage){
   if(location.hostname!=="janelaquickestimate.netlify.app")return;
   const day=new Date().toLocaleDateString("sv-SE",{timeZone:"America/New_York"});
-  for(let i=1;i<=stage;i++)for(const source of hangerVisit?["","h"]:[""]){
+  for(let i=1;i<=stage;i++)for(const source of channel?["",channel]:[""]){
     const key="janela-"+day+"-"+source+i;
     if(funnel.has(key))continue;
     try{if(sessionStorage.getItem(key))continue}catch{}
@@ -301,7 +304,7 @@ rangeForm.onsubmit=async e=>{
     if(["localhost","127.0.0.1"].includes(location.hostname)&&location.port==="5174"){
       status.textContent="Preview only · "+range+". No text requested.";return;
     }
-    const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(hangerVisit?{...body,via:"hanger"}:body),signal:AbortSignal.timeout(20000)});
+    const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(channel?{...body,via}:body),signal:AbortSignal.timeout(20000)});
     if(!r.ok||!(await r.json()).success)throw Error();
     track(3);
     status.textContent="Request received. Our team will text you the "+range+" range before discounts.";
@@ -316,7 +319,7 @@ const originalRequest=()=>{
 let kyle=null;
 const keeper=kept=>leadKeeper(async body=>{
   const key=identityKey();
-  const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(hangerVisit?{...body,via:"hanger"}:body)});
+  const r=await fetch("/.netlify/functions/lead-intake",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify(channel?{...body,via}:body)});
   if(r.status===409&&body.bookOffer){
     approved="";showPrice();
     throw Error("Offer needs review");

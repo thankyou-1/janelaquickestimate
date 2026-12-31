@@ -75,7 +75,7 @@ if (!data) {
       apply();
     }
     // Keep the channel on both initial requests and revised bookings.
-    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:door-hanger\]$/,'')+(data.via==="hanger"?"\n[Janela:door-hanger]":"");
+    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:(?:door-hanger|business-card)\]$/,'')+(data.via==="card"?"\n[Janela:business-card]":data.via==="hanger"?"\n[Janela:door-hanger]":"");
     const row = {
           name: data.Name || '',
           phone: data.Phone || '',
