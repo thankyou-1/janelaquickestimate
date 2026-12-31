@@ -36,7 +36,9 @@ let approved="";
 const currentOffer=()=>via==="hanger"&&state.territoryOffer||offerFor()
 el("hangerIntro").hidden=via!=="hanger"
 el("savingsText").href=ownerText.href.split("body=")[0]+"body="+encodeURIComponent("Hi Kyle, I received my estimate. Are there any other savings available?")
+let areaVersion=0
 async function checkArea(place,old){
+ const version=++areaVersion
  const status=el("hangerStatus")
  status.hidden=false
  status.textContent="Checking your neighborhood offer…"
@@ -47,7 +49,7 @@ async function checkArea(place,old){
    if(r.ok)result=await r.json()
   }
  }catch{}
- if(old())return
+ if(old()||version!==areaVersion)return
  state.territoryOffer=hangerOffer(result?.remaining)
  state.full=result?.matched&&result.remaining===0
  status.textContent=state.territoryOffer?.label||(state.full?"All 10 offers have been claimed. Get your estimate, then text Kyle to ask about other savings.":result?"This address is outside our participating areas. Regular offers apply.":"We couldn’t verify this area. Regular offers are shown.")
@@ -415,6 +417,15 @@ function booking(){
   sending=true;el("reserve").disabled=true;
   const payload=originalRequest();
   try{
+   if(via==="hanger"&&state.place){
+    const place=state.place
+    await checkArea(place,()=>place!==state.place)
+    if(place!==state.place||q.offer.code!==currentOffer().code){
+     approved="";showPrice()
+     el("reserveStatus").textContent="Your area’s offer changed. Please review your updated price before booking."
+     return
+    }
+   }
    const fresh=await available();
    if(!fresh.some(d=>d.date===choice.date&&d[part==="morning"?"am":"pm"])||JSON.stringify(payload)!==JSON.stringify(originalRequest()))throw Error();
    const note="Booking request · "+choice.date+" "+part+" Eastern · "+money(q.total)+" pre-inspection estimate accepted, pending approval";
@@ -519,6 +530,21 @@ function remember(){
   keepProgress(tab,{channel,step,state,asked,approved,kyle:kyle.kept(),day,part,form:{name:el("name").value,phone:el("phone").value,where:el("where").value,note:el("note").value,when:when()}});
 }
 let currentSeason=offerFor().code;
+async function refreshArea(){
+ if(document.hidden||via!=="hanger"||!state.place||!state.facts||sending||accepted||step==="find")return
+ const previous=currentOffer().code,place=state.place
+ await checkArea(place,()=>place!==state.place)
+ if(place!==state.place||sending||accepted)return
+ if(previous!==currentOffer().code){
+  approved=""
+  if(step==="price")el("sendProblem").textContent="Availability changed. Review your estimate before requesting a visit."
+ }
+ if(step==="home")totals()
+ if(step==="price")showPrice()
+ remember()
+}
+document.addEventListener("visibilitychange",refreshArea)
+window.addEventListener("pageshow",refreshArea)
 function checkSeason(){
  if(currentSeason===offerFor().code)return;
  currentSeason=offerFor().code;approved="";accepted="";state.firstJob=false;

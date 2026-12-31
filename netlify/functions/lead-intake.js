@@ -49,7 +49,7 @@ if (!data) {
       delete data.Lead;
       data["Estimated Price"]="";
     }
-    let offer=offerFor(new Date(now)),zone=null;
+    let offer=offerFor(new Date(now)),zone=null,point="";
     data.Notes=String(data.Notes||"").replace(/\[Janela:[^\]\n]*\]/gi,"");
     if(data.via==="hanger"&&data.season==="NEIGHBOR"&&data.firstJob===true&&data.Address){
       try{
@@ -58,7 +58,7 @@ if (!data) {
           const r=await fetch("https://janelacrm.netlify.app/.netlify/functions/neighborhood",{method:"POST",body:JSON.stringify({lat:p.lat,lng:p.lng}),signal:AbortSignal.timeout(4000)});
           const result=r.ok&&await r.json();
           if(result.zone&&hangerOffer(result.remaining)){
-            zone=result.zone;
+            zone=result.zone;point="|"+p.lat+"|"+p.lng;
             offer=hangerOffer(result.remaining);
           }
         }
@@ -91,7 +91,7 @@ if (!data) {
       apply();
     }
     // Keep the channel on both initial requests and revised bookings.
-    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:(?:door-hanger|business-card)\]$/,'')+(booking&&applied&&zone?"\n[Janela:neighbor:"+zone+"]\n[Janela:door-hanger]":data.via==="card"?"\n[Janela:business-card]":data.via==="hanger"?"\n[Janela:door-hanger]":"");
+    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:(?:door-hanger|business-card)\]$/,'')+(booking&&applied&&zone?"\n[Janela:neighbor:"+zone+point+"]\n[Janela:door-hanger]":data.via==="card"?"\n[Janela:business-card]":data.via==="hanger"?"\n[Janela:door-hanger]":"");
     const row = {
           name: data.Name || '',
           phone: data.Phone || '',

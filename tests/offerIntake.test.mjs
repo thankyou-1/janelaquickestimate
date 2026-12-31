@@ -42,7 +42,7 @@ test('intake verifies the first visit before applying an offer and checks again 
  assert.equal(row.estimate,'$200.00')
  assert.doesNotMatch(row.notes,/neighbor:/)
  assert.equal((await send({...hanger,Lead:quote.lead,bookOffer:'NEIGHBOR',Notes:'Booking request · 2027-03-01 morning Eastern · $200 pre-inspection estimate accepted, pending approval'})).statusCode,200)
- assert.match(row.notes,/Janela:neighbor:zone-one/)
+ assert.match(row.notes,/Janela:neighbor:zone-one\|30\.84\|-83\.28/)
  assert.equal(row.estimate,'$200.00')
 })
 import {hangerOffer,qualifies} from '../offers.mjs'
