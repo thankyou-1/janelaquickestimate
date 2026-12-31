@@ -9,6 +9,8 @@ test('intake verifies the first visit before applying an offer and checks again 
  let eligible=true,row={}
  t.mock.method(globalThis,'fetch',async(input,options)=>{
   const req=new Request(input,options)
+  if(req.url.includes('findAddressCandidates'))return Response.json({candidates:[{attributes:{Addr_type:'PointAddress',StAddr:'123 Oak St',City:'Valdosta',RegionAbbr:'GA',Postal:'31602',DisplayY:30.84,DisplayX:-83.28}}]})
+  if(req.url.includes('/neighborhood'))return Response.json({remaining:6,zone:'zone-one'})
   if(req.url.includes('first-visit'))return Response.json({eligible})
   if(req.url.includes('website_leads')){
    const body=await req.json()
@@ -33,4 +35,22 @@ test('intake verifies the first visit before applying an offer and checks again 
  assert.equal(row.estimate,'$350.00')
  eligible=true
  assert.equal(JSON.parse((await send({'Base Estimate Before Discount':'$300.00'})).body).promotion,null)
+ const hanger={Address:'123 Oak St, Valdosta, GA 31602',via:'hanger',season:'NEIGHBOR','Base Estimate Before Discount':'$250.00'}
+ assert.equal(JSON.parse((await send({...hanger,via:'card'})).body).promotion,null)
+ const quote=JSON.parse((await send(hanger)).body)
+ assert.equal(quote.promotion,'NEIGHBOR')
+ assert.equal(row.estimate,'$200.00')
+ assert.doesNotMatch(row.notes,/neighbor:/)
+ assert.equal((await send({...hanger,Lead:quote.lead,bookOffer:'NEIGHBOR',Notes:'Booking request · 2027-03-01 morning Eastern · $200 pre-inspection estimate accepted, pending approval'})).statusCode,200)
+ assert.match(row.notes,/Janela:neighbor:zone-one/)
+ assert.equal(row.estimate,'$200.00')
+})
+import {hangerOffer,qualifies} from '../offers.mjs'
+test('exclusive threshold, countdown and sold out',()=>{
+ assert.equal(qualifies(200,false,hangerOffer(10)),false)
+ assert.equal(qualifies(200.01,false,hangerOffer(10)),true)
+ assert.equal(hangerOffer(0),null)
+ assert.match(hangerOffer(6).label,/6 of 10/)
+ assert.doesNotMatch(hangerOffer(7).label,/remaining/)
+ assert.match(hangerOffer(1).label,/Last offer/)
 })

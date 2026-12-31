@@ -40,6 +40,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
   <div class="card" id="quote">
     <!-- 1. Address -->
     <form class="step" id="find" autocomplete="on">
+      <p id="hangerIntro" hidden>Enter your address to check for $50 off your first cleaning over $200. Available to the first 10 confirmed bookings in each participating area.</p>
       <label for="address">Your address</label>
       <div class="search">
         <input id="address" name="street-address" type="text" inputmode="text" autocomplete="street-address" placeholder="123 Oak Street" role="combobox" aria-expanded="false" aria-controls="choices" aria-autocomplete="list" maxlength="200">
@@ -53,6 +54,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
 
     <!-- 2. Your home and the range -->
     <section class="step" id="home" hidden aria-labelledby="homeTitle">
+      <p id="hangerStatus" role="status" hidden></p>
       <button type="button" class="back" data-to="find">‹ Change address</button>
       <svg id="drawing" viewBox="24 62 672 398" aria-hidden="true" hidden>
 <defs>
@@ -161,6 +163,7 @@ if(/[?&]visit=/.test(location.search)||location.hash==="#reviews")location.repla
       <button type="button" class="back" data-to="home">‹ Change something</button>
       <h2 id="priceTitle" tabindex="-1">Your detailed estimate</h2>
       <p class="problem" id="sendProblem" role="alert"></p>
+      <p id="hangerFull" hidden>All 10 offers have been claimed. Still interested? Now that you have your estimate, <a id="savingsText">text Kyle about other savings</a>.</p>
       <div class="total"><strong id="total"></strong><span id="totalNote"></span></div>
       <p class="note">We’ll check the scope and agree on a final price with you before work begins.</p>
       <ul class="lines" id="lines"></ul>

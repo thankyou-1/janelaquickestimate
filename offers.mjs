@@ -10,8 +10,13 @@ export function offerFor(now=new Date()){
  return {name,amount,benefit,until,code,label}
 }
 export function qualifies(base,windows,offer){
- return Number.isFinite(base)&&base>300&&(offer.amount>0||windows===true)
+ return Number.isFinite(base)&&base>(offer.code==='NEIGHBOR'?200:300)&&(offer.amount>0||windows===true)
 }
 export function firstDiscount(base,first,now){
  return base>300&&first===true?offerFor(now).amount:0
+}
+export function hangerOffer(remaining){
+ if(!Number.isInteger(remaining)||remaining<1||remaining>10)return null
+ const urgency=remaining===1?'Last offer remaining!':remaining<=6?'Only '+remaining+' of 10 offers remaining.':'Limited to the first 10 confirmed bookings in your area.'
+ return {code:'NEIGHBOR',amount:50,name:'Neighborhood offer',benefit:'$50 off',label:'$50 off your first cleaning over $200. '+urgency+' Subject to availability at booking approval.'}
 }

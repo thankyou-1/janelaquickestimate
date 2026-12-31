@@ -1,4 +1,4 @@
-import {offerFor} from "./offers.mjs";
+import {offerFor,hangerOffer} from "./offers.mjs";
 import {typicalRange,JOBS,PHONE,SIDINGS,SIZES,estimate,leadPayload,milesAway,money,openDays,phoneOk,rangeText,sizeFacts,sizeOf,textLink,textToKyle,withStories} from "./estimate.mjs";
 import {addressHere,findPlace,searchAddresses,startsLikeHouse} from "./home/address.mjs";
 import {homeFacts,lookupHome} from "./home/lookup.mjs";
@@ -33,7 +33,27 @@ const STEPS=["find","home","you","price"];
 const fresh=()=>({place:null,home:null,facts:null,on:["windows"],inside:false,siding:"Vinyl",windows:undefined,stories:undefined,driveway:0});
 let state=fresh(),asked=false,step="find",run=0,stop=null;
 let approved="";
-const identityKey=()=>JSON.stringify([el("phone").value,offerFor().code,state.place?.label||el("where").value]);
+const currentOffer=()=>via==="hanger"&&state.territoryOffer||offerFor()
+el("hangerIntro").hidden=via!=="hanger"
+el("savingsText").href=ownerText.href.split("body=")[0]+"body="+encodeURIComponent("Hi Kyle, I received my estimate. Are there any other savings available?")
+async function checkArea(place,old){
+ const status=el("hangerStatus")
+ status.hidden=false
+ status.textContent="Checking your neighborhood offer…"
+ let result
+ try{
+  if(!place.rough){
+   const r=await fetch("https://janelacrm.netlify.app/.netlify/functions/neighborhood",{method:"POST",body:JSON.stringify({lat:place.lat,lng:place.lng}),signal:AbortSignal.timeout(5500)})
+   if(r.ok)result=await r.json()
+  }
+ }catch{}
+ if(old())return
+ state.territoryOffer=hangerOffer(result?.remaining)
+ state.full=result?.matched&&result.remaining===0
+ status.textContent=state.territoryOffer?.label||(state.full?"All 10 offers have been claimed. Get your estimate, then text Kyle to ask about other savings.":result?"This address is outside our participating areas. Regular offers apply.":"We couldn’t verify this area. Regular offers are shown.")
+ displayOffer(currentOffer())
+}
+const identityKey=()=>JSON.stringify([el("phone").value,currentOffer().code,state.place?.label||el("where").value]);
 const quote=()=>estimate(state.facts,{...state,verified:approved===identityKey()});
 // What the maps say, then anything the customer corrected.
 function workOut(){
@@ -133,13 +153,14 @@ el("here").onclick=()=>{
     done("");pick(row);
   },()=>done("Your phone didn’t share a location. Type your address instead."),{enableHighAccuracy:true,timeout:9000,maximumAge:60000});
 };
-el("noAddress").onclick=()=>{++run;stop?.abort();state=fresh();show("home")};
+el("noAddress").onclick=()=>{++run;stop?.abort();state=fresh();el("hangerStatus").hidden=true;show("home")};
 
 // ---- 2. The home and its price range ----
 async function openHome(row){
   const mine=++run;stop?.abort();stop=new AbortController();
   const {signal}=stop,old=()=>mine!==run;
   state={...fresh(),on:state.on,inside:state.inside,loading:true,title:row.street||row.label};
+  el("hangerStatus").hidden=true;
   show("home");
   // A slow map never leaves someone stuck. They can pick a size and carry on.
   const slow=setTimeout(()=>{if(!old()&&!state.facts){state.slow=true;showHome()}},5000);
@@ -148,7 +169,7 @@ async function openHome(row){
     if(old())return;
     if(!place)throw Error("unknown");
     state.place=place;state.title=place.street;
-    const home=await lookupHome(place);
+    const [home]=await Promise.all([lookupHome(place),via==="hanger"?checkArea(place,old):null]);
     if(old())return;
     await measure(home,{signal,old});
   }catch{if(!old()&&!state.facts){state.loading=false;state.place??={...row,label:row.label};state.lost=true;showHome()}}
@@ -241,7 +262,7 @@ function displayOffer(offer){
   el("promotion").textContent=offer.label;
   el("offerTerms").textContent=offer.label;
 }
-displayOffer(offerFor());
+displayOffer(via==="hanger"?{label:"Door hanger special · $50 off qualifying first cleanings over $200 in participating areas."}:offerFor());
 el("firstJob").onchange=e=>{state.firstJob=e.target.checked;totals();remember()};
 function totals(){
   const q=quote();
@@ -327,7 +348,7 @@ const keeper=kept=>leadKeeper(async body=>{
   if(!r.ok)throw Error();
   const result=await r.json();
   if(!result.success)throw Error();
-  if(key===identityKey()&&body.Phone===el("phone").value)approved=result.promotion===offerFor().code?key:"";
+  if(key===identityKey()&&body.Phone===el("phone").value)approved=result.promotion===currentOffer().code?key:"";
   track(3);return result;
 },kept);
 // Once they have asked for it, Kyle always gets the quote that is on their screen, including changes made later.
@@ -397,7 +418,7 @@ function booking(){
    const fresh=await available();
    if(!fresh.some(d=>d.date===choice.date&&d[part==="morning"?"am":"pm"])||JSON.stringify(payload)!==JSON.stringify(originalRequest()))throw Error();
    const note="Booking request · "+choice.date+" "+part+" Eastern · "+money(q.total)+" pre-inspection estimate accepted, pending approval";
-   if(q.offer.code!==offerFor().code||q.applied!==quote().applied)throw Error();
+   if(q.offer.code!==currentOffer().code||q.applied!==quote().applied)throw Error();
    if(!await kyle.send({...payload,bookOffer:q.applied?q.offer.code:null,Notes:note+"\n"+payload.Notes}))throw Error();
    accepted=JSON.stringify(payload);acceptedNote=note;remember();
    el("reserveStatus").textContent="Request received for "+day+" "+part+". We’ll confirm by text. No need to send another message.";
@@ -411,6 +432,7 @@ function booking(){
   b.onclick=phoneFirst?null:async e=>{e.preventDefault();await navigator.clipboard?.writeText(message).catch(()=>{});b.textContent="Copied. Send it to 229-507-2689"};
 }
 function showPrice(){
+  el("hangerFull").hidden=!state.full;
   if(!state.facts)return;
   const q=quote(),first=el("name").value.trim().split(/\s+/)[0];
   el("priceTitle").textContent=first?first+", here’s your detailed estimate":"Here’s your detailed estimate";
@@ -494,7 +516,7 @@ for(const e of ["quote-ready","review-areas"])addEventListener(e,()=>closest().c
 // ---- Coming back to the same quote after a reload or a look at another page ----
 function remember(){
   const part=document.querySelector("[name=part]:checked")?.value,day=document.querySelector("[name=day]:checked")?.value;
-  keepProgress(tab,{step,state,asked,approved,kyle:kyle.kept(),day,part,form:{name:el("name").value,phone:el("phone").value,where:el("where").value,note:el("note").value,when:when()}});
+  keepProgress(tab,{channel,step,state,asked,approved,kyle:kyle.kept(),day,part,form:{name:el("name").value,phone:el("phone").value,where:el("where").value,note:el("note").value,when:when()}});
 }
 let currentSeason=offerFor().code;
 function checkSeason(){
@@ -507,7 +529,8 @@ function checkSeason(){
 window.addEventListener("pageshow",checkSeason);
 document.addEventListener("visibilitychange",checkSeason);
 setInterval(checkSeason,30000);
-const last=arriving?null:readProgress(tab);
+const savedProgress=arriving?null:readProgress(tab);
+const last=savedProgress?.channel===channel?savedProgress:null;
 kyle=keeper(last?.kyle);
 if(last){
   state={...fresh(),...last.state,loading:false,slow:false};asked=last.asked;approved=last.approved||"";

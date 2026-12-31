@@ -1,4 +1,5 @@
-import {offerFor,qualifies} from '../../offers.mjs';
+import {findPlace} from '../../home/address.mjs';
+import {offerFor,qualifies,hangerOffer} from '../../offers.mjs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
@@ -48,7 +49,22 @@ if (!data) {
       delete data.Lead;
       data["Estimated Price"]="";
     }
-    const offer=offerFor(new Date(now));
+    let offer=offerFor(new Date(now)),zone=null;
+    data.Notes=String(data.Notes||"").replace(/\[Janela:[^\]\n]*\]/gi,"");
+    if(data.via==="hanger"&&data.season==="NEIGHBOR"&&data.firstJob===true&&data.Address){
+      try{
+        const p=await findPlace({label:data.Address},{signal:AbortSignal.timeout(4500)});
+        if(p&&!p.rough&&p.label===data.Address){
+          const r=await fetch("https://janelacrm.netlify.app/.netlify/functions/neighborhood",{method:"POST",body:JSON.stringify({lat:p.lat,lng:p.lng}),signal:AbortSignal.timeout(4000)});
+          const result=r.ok&&await r.json();
+          if(result.zone&&hangerOffer(result.remaining)){
+            zone=result.zone;
+            offer=hangerOffer(result.remaining);
+          }
+        }
+      }catch{}
+      if(!zone&&data.bookOffer)return {statusCode:409,body:JSON.stringify({error:"Check neighborhood availability again."})};
+    }
     const base=Number(String(data["Base Estimate Before Discount"]||"").replace(/^\$/,""));
     const wants=!data.priceRequest&&data.firstJob===true&&qualifies(base,String(data["Selected Services"]).split(", ").includes("Window Cleaning"),offer);
     const booking=String(data.Notes||"").startsWith("Booking request ·");
@@ -70,12 +86,12 @@ if (!data) {
       data.Notes+=(data.Notes?"\n":"")+offer.label;
     };
     if(booking&&data.bookOffer){
-      if(!wants||data.bookOffer!==offer.code||!data.Lead||!owns(data.Lead)||!await checkFirst(data.Lead.id)||offerFor().code!==offer.code)
+      if(!wants||data.bookOffer!==offer.code||!data.Lead||!owns(data.Lead)||!await checkFirst(data.Lead.id)||(!zone&&offerFor().code!==offer.code))
         return {statusCode:409,body:JSON.stringify({error:"Review the current offer before booking."})};
       apply();
     }
     // Keep the channel on both initial requests and revised bookings.
-    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:(?:door-hanger|business-card)\]$/,'')+(data.via==="card"?"\n[Janela:business-card]":data.via==="hanger"?"\n[Janela:door-hanger]":"");
+    const storedNotes=()=>String(data.Notes||'').replace(/\n\[Janela:(?:door-hanger|business-card)\]$/,'')+(booking&&applied&&zone?"\n[Janela:neighbor:"+zone+"]\n[Janela:door-hanger]":data.via==="card"?"\n[Janela:business-card]":data.via==="hanger"?"\n[Janela:door-hanger]":"");
     const row = {
           name: data.Name || '',
           phone: data.Phone || '',
@@ -140,7 +156,7 @@ if (!data) {
 
     if(wants&&!booking){
       const ok=await checkFirst(saved.id);
-      if(ok&&offerFor().code===offer.code)apply();
+      if(ok&&(zone||offerFor().code===offer.code))apply();
       else data.Notes+="\nFirst-job offer not applied. Verify eligibility before booking.";
       const {data:updated,error}=await supabase.from("website_leads").update({
         notes:storedNotes(),estimate:data["Estimated Price"],submitted_at:new Date().toISOString(),imported_to_crm:false

@@ -42,7 +42,7 @@ export function estimate(facts,{on=[],windows,stories,driveway,...how}={}){
   const base=Math.max(floor,sum("price"));
   const walls=jobs.some(j=>j.id==="windows"||j.id==="house"),guessed=[walls&&(guesses.includes("sqft")||guesses.includes("house"))&&"home size",walls&&!stories&&guesses.includes("stories")&&"stories",
     ...["windows","driveway"].map(id=>jobs.find(j=>j.id===id)?.guess&&(id==="windows"?"window count":id)),jobs.some(j=>j.id==="windows")&&({some:"French pane count",none:"",all:""}[how.french]??"window type")].filter(Boolean);
-  const offer=offerFor(),eligible=qualifies(base,jobs.some(j=>j.id==="windows"),offer);
+  const offer=how.territoryOffer||offerFor(),eligible=qualifies(base,jobs.some(j=>j.id==="windows"),offer);
   const applied=eligible&&how.firstJob===true&&how.verified===true,discount=applied?offer.amount:0;
   return {offered,jobs,guessed,base,offer,eligible,applied,discount,total:base-discount,
     low:Math.max(floor,Math.floor(sum("low")/10)*10),high:Math.max(floor,Math.ceil(sum("high")/10)*10)};
